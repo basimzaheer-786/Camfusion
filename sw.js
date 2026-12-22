@@ -1,4 +1,4 @@
-const CACHE_NAME = 'camfusion-studio-v1-20261222';
+const CACHE_NAME = 'camfusion-studio-v1-20261222c';
 const PRECACHE_URLS = [
   './',
   './index.html',

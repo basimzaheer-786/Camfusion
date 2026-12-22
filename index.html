@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Camfusion" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
@@ -43,8 +43,10 @@
     /* Top Bar */
     #topBar {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: max(12px, calc(var(--sat) + 6px)) max(10px, var(--sar)) 6px max(60px, calc(var(--sal) + 52px));
+      padding: max(14px, calc(var(--sat) + 14px)) max(10px, var(--sar)) 8px max(60px, calc(var(--sal) + 52px));
+      background: #070709;
       flex-shrink: 0; z-index: 30;
+      -webkit-font-smoothing: antialiased;
     }
     .brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--amber); flex-shrink: 0; }
@@ -331,6 +333,14 @@
       .stock-btn { min-width: 0; }
       #btnShutter { width: 56px; height: 56px; }
       #btnShutterInner { width: 42px; height: 42px; }
+    }
+    @media (display-mode: standalone) {
+      #topBar {
+        padding-top: max(14px, calc(var(--sat) + 12px));
+        padding-left: max(12px, var(--sal));
+        padding-right: max(12px, var(--sar));
+        background: #070709;
+      }
     }
   </style>
 </head>
