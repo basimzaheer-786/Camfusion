@@ -1,0 +1,3058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Camfusion" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#070709" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <title>Camfusion Studio // Analog Cinema &amp; Darkroom</title>
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --bg: #070709;
+      --panel: rgba(14, 14, 18, 0.90);
+      --card: rgba(24, 24, 30, 0.88);
+      --border: rgba(255, 255, 255, 0.11);
+      --amber: #fbbf24;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100vh; height: -webkit-fill-available; height: 100dvh; overflow: hidden;
+      overscroll-behavior: none; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Roboto", "Inter", sans-serif;
+    }
+    button, a { touch-action: manipulation; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace; }
+    .no-sb::-webkit-scrollbar { display: none; }
+    .no-sb { -ms-overflow-style: none; scrollbar-width: none; }
+    .hidden { display: none !important; }
+
+    /* Top Bar */
+    #topBar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: max(12px, calc(var(--sat) + 6px)) max(10px, var(--sar)) 6px max(60px, calc(var(--sal) + 52px));
+      flex-shrink: 0; z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--amber); flex-shrink: 0; }
+    .brand-title { font-size: 11px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; white-space: nowrap; }
+    #statusBadge { font-size: 9px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 76px; }
+
+    .seg {
+      display: inline-flex; align-items: center; padding: 2px; border-radius: 999px;
+      background: rgba(24,24,30,.92); border: 1px solid var(--border);
+    }
+    .seg button {
+      border: 0; background: transparent; color: var(--muted); font-size: 9px; font-weight: 700;
+      letter-spacing: .06em; padding: 5px 9px; border-radius: 999px; cursor: pointer;
+    }
+    .seg button.active { background: #fff; color: #09090b; }
+
+    .top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .icon-btn, .pill-btn {
+      border: 1px solid var(--border); background: rgba(24,24,30,.92); color: #e4e4e7;
+      border-radius: 999px; cursor: pointer; font-size: 9px; font-weight: 700; letter-spacing: .06em;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .icon-btn { width: 28px; height: 28px; padding: 0; }
+    .pill-btn { height: 28px; padding: 0 9px; }
+    .pill-btn.active, .icon-btn.active { background: var(--amber); color: #09090b; border-color: var(--amber); }
+
+    /* Main Workspace Layout */
+    #appShell { display: flex; flex-direction: column; width: 100%; height: 100vh; height: -webkit-fill-available; height: 100dvh; overflow: hidden; }
+    #workspace { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; padding: 0 8px max(8px, var(--sab)); gap: 6px; }
+    #leftRail, #rightInspector { display: none; }
+
+    /* Viewport */
+    #stageWrap {
+      position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+      background: #0b0b0f; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    }
+    #canvasFrame { position: relative; display: flex; align-items: center; justify-content: center; max-width: 100%; max-height: 100%; }
+    #glCanvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; border-radius: 10px; }
+
+    /* Overlays */
+    #demoBar {
+      position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; pointer-events: none; z-index: 12;
+    }
+    .scroll-row { display: flex; align-items: center; gap: 5px; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; pointer-events: auto; }
+    .chip {
+      border: 1px solid var(--border); background: rgba(12,12,16,.84); color: #d4d4d8;
+      border-radius: 999px; padding: 5px 10px; font-size: 9px; font-weight: 700; letter-spacing: .06em;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    }
+    .chip.active { background: var(--amber); color: #09090b; border-color: var(--amber); }
+    .chip.purple.active { background: #a855f7; color: #fff; border-color: #a855f7; }
+    .chip.green.active { background: #10b981; color: #052e16; border-color: #10b981; }
+    .chip.cyan.active { background: #22d3ee; color: #083344; border-color: #22d3ee; }
+
+    #zoomPill {
+      position: absolute; left: 10px; bottom: 10px; z-index: 14;
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px;
+      background: rgba(12,12,16,.84); border: 1px solid var(--border); font-size: 10px; font-weight: 700;
+    }
+    #aspectHudBtn {
+      position: absolute; right: 10px; bottom: 10px; z-index: 14;
+      padding: 5px 10px; border-radius: 999px; background: rgba(12,12,16,.84); border: 1px solid var(--border);
+      font-size: 10px; font-weight: 700; color: var(--amber); cursor: pointer;
+    }
+    #zoomPill button { border: 0; background: rgba(255,255,255,.08); color: #e4e4e7; border-radius: 99px; width: 20px; height: 20px; font-size: 9px; font-weight: 700; cursor: pointer; }
+
+    #recBadge {
+      position: absolute; top: 10px; left: 10px; z-index: 15;
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
+      background: rgba(220,38,38,.92); color: #fff; font-size: 10px; font-weight: 700;
+    }
+    #recDot { width: 7px; height: 7px; border-radius: 99px; background: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+    #toastBanner {
+      position: absolute; top: 44px; left: 50%; transform: translateX(-50%); z-index: 40;
+      background: rgba(10,10,14,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a;
+      padding: 6px 12px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .05em;
+      pointer-events: none; opacity: 0; transition: opacity .18s ease; white-space: nowrap;
+    }
+
+    #camPromptBanner, #camWarmupBanner {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; background: rgba(7,7,9,.82); z-index: 18; text-align: center; padding: 20px;
+    }
+
+    /* Focus Reticle + Vertical Sun EV Slider */
+    #focusReticle {
+      position: absolute; width: 64px; height: 64px; transform: translate(-50%, -50%);
+      border: 1.5px solid var(--amber); border-radius: 10px; pointer-events: none; z-index: 16;
+      box-shadow: 0 0 14px rgba(251,191,36,.35);
+    }
+    #focusReticle::after {
+      content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px;
+      background: var(--amber); border-radius: 99px; transform: translate(-50%,-50%);
+    }
+    #focusEvLabel {
+      position: absolute; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+      left: 50%; top: -20px; background: rgba(0,0,0,.85); color: var(--amber);
+      font-size: 8px; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap;
+    }
+    #sunExposureTrack {
+      position: absolute; right: -28px; top: 50%; transform: translateY(-50%);
+      width: 26px; height: 92px; pointer-events: auto; touch-action: none;
+      display: flex; align-items: center; justify-content: center; cursor: ns-resize;
+    }
+    #sunExposureTrack .line { width: 2px; height: 76px; background: rgba(251,191,36,.45); border-radius: 2px; position: relative; }
+    #sunKnob {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+      width: 18px; height: 18px; border-radius: 99px; background: #18181b; border: 1.5px solid var(--amber);
+      color: var(--amber); font-size: 10px; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Portrait Bottom Dock */
+    #portraitDock {
+      display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 8px;
+    }
+    .tab-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tabs { display: flex; align-items: center; gap: 5px; overflow-x: auto; }
+    .tab-btn {
+      border: 1px solid var(--border); background: rgba(255,255,255,.04); color: var(--muted);
+      border-radius: 999px; padding: 5px 11px; font-size: 9px; font-weight: 700; letter-spacing: .07em; cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(251,191,36,.16); color: var(--amber); border-color: rgba(251,191,36,.55); }
+
+    #drawerBody { max-height: 215px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 7px; }
+    .stock-strip { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; }
+    .stock-btn {
+      min-width: 148px; text-align: left; padding: 8px 10px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; flex-shrink: 0;
+    }
+    .stock-btn.active { border-color: var(--amber); background: rgba(251,191,36,.14); }
+    .stock-name { font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+    .stock-sub { font-size: 9px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+    .subtool-bar {
+      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto;
+      padding: 5px 8px; border-radius: 10px;
+      background: rgba(251,191,36,.07); border: 1px solid rgba(251,191,36,.24);
+    }
+    .subtool-tag { font-size: 9px; font-weight: 700; color: var(--amber); letter-spacing: .06em; white-space: nowrap; }
+    .subtool-sl { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; color: var(--muted); white-space: nowrap; }
+    .subtool-sl input[type=range] { width: 64px; height: 3px; }
+    .sub-wrap { display: flex; flex-direction: column; gap: 5px; }
+    .sub-slider-box {
+      display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px;
+      background: rgba(255,255,255,.04); border: 1px solid var(--border);
+    }
+    .sub-slider-lbl { font-size: 9px; font-weight: 700; color: var(--amber); letter-spacing: .06em; min-width: 56px; white-space: nowrap; }
+    .sub-slider-val { font-size: 10px; font-weight: 700; color: var(--text); min-width: 34px; text-align: right; white-space: nowrap; }
+    .sub-param-btn {
+      border: 1px solid var(--border); background: rgba(12,12,16,.75); color: #d4d4d8;
+      border-radius: 999px; padding: 5px 10px; font-size: 9px; font-weight: 700; letter-spacing: .05em;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    }
+    .sub-param-btn.active { background: rgba(251,191,36,.22); color: var(--amber); border-color: rgba(251,191,36,.70); }
+    #shutterFlash {
+      position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 25;
+      transition: opacity .12s ease-out;
+    }
+    #shutterFlash.flash { opacity: 0.72; transition: none; }
+    #activeLookBadge {
+      position: absolute; bottom: 11px; left: 50%; transform: translateX(-50%); z-index: 13;
+      padding: 4px 10px; border-radius: 999px; background: rgba(10,10,14,.74); border: 1px solid rgba(255,255,255,.10);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      font-size: 9px; font-weight: 700; letter-spacing: .06em; color: rgba(244,244,245,.88);
+      pointer-events: none; white-space: nowrap; max-width: 48%; overflow: hidden; text-overflow: ellipsis;
+    }
+    @media (max-width: 400px) { #activeLookBadge { display: none; } }
+    body.compact-tune .ctrl-grid { display: none; }
+    #btnTuneToggle { height: 26px; padding: 0 9px; font-size: 8.5px; }
+    .ctrl-box { background: rgba(255,255,255,.03); border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; }
+    .ctrl-head { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; color: #d4d4d8; margin-bottom: 2px; }
+
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: rgba(255,255,255,.22); border-radius: 99px; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; border: 2px solid #09090b; margin-top: -7.5px; box-shadow: 0 1px 4px rgba(0,0,0,.45);
+    }
+    input[type="range"]::-moz-range-track { height: 3px; background: rgba(255,255,255,.22); border-radius: 99px; border: 0; }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #09090b; box-shadow: 0 1px 4px rgba(0,0,0,.45);
+    }
+
+    /* Capture Row */
+    .capture-row { display: flex; align-items: center; justify-content: space-between; padding-top: 2px; }
+    .capture-left { display: flex; align-items: center; gap: 10px; }
+    #btnShutter {
+      width: 50px; height: 50px; border-radius: 999px; border: 3px solid #fff; background: rgba(255,255,255,.15);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    #btnShutterInner { width: 38px; height: 38px; border-radius: 999px; background: #fff; transition: transform .1s; }
+    #btnShutter:active #btnShutterInner { transform: scale(.88); }
+    #btnRecord {
+      width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,.06);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    #btnRecordDot { width: 13px; height: 13px; border-radius: 999px; background: #ef4444; }
+    #btnRecord.recording #btnRecordDot { border-radius: 3px; }
+    #lastShotBtn {
+      width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,.05);
+      overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+    }
+    #lastShotImg { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Popover & Modal */
+    #moreMenu {
+      position: fixed; top: max(50px, calc(var(--sat) + 44px)); right: 12px; z-index: 60;
+      background: rgba(16,16,22,.96); border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+      display: flex; flex-direction: column; gap: 5px; min-width: 135px;
+    }
+    #moreMenu button {
+      border: 0; background: rgba(255,255,255,.06); color: #f4f4f5; padding: 7px 10px; border-radius: 8px;
+      font-size: 10px; font-weight: 700; text-align: left; cursor: pointer;
+    }
+    #previewModal {
+      position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.92);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 12px;
+    }
+    #previewMediaWrap { max-width: 100%; max-height: 75dvh; display: flex; align-items: center; justify-content: center; }
+    #previewMediaWrap img, #previewMediaWrap video { max-width: 100%; max-height: 75dvh; border-radius: 12px; border: 1px solid var(--border); }
+
+    @media (max-width: 560px) {
+      #topBar { padding-left: max(54px, calc(var(--sal) + 46px)); padding-right: max(8px, var(--sar)); gap: 4px; }
+      .brand > div { display: none; }
+      .seg button { padding: 5px 7px; font-size: 8.5px; white-space: nowrap; }
+      .pill-btn { padding: 0 7px; height: 28px; }
+      .icon-btn { width: 28px; height: 28px; }
+      .top-actions { gap: 4px; }
+    }
+    @media (max-width: 390px) {
+      #topBar { padding-left: max(50px, calc(var(--sal) + 42px)); }
+      .brand { display: none; }
+      .seg button { padding: 4px 6px; font-size: 8px; letter-spacing: .03em; }
+      .pill-btn { padding: 0 6px; font-size: 8px; }
+      .stock-btn { min-width: 132px; padding: 7px 9px; }
+      #btnShutter { width: 46px; height: 46px; }
+      #btnShutterInner { width: 34px; height: 34px; }
+    }
+
+    /* Floating Motion / Streak Vector Wheel on Viewfinder */
+    #motionPadWrap {
+      position: absolute; top: 44px; right: 10px; z-index: 15;
+      padding: 6px 8px; border-radius: 14px; text-align: center;
+      background: rgba(12,12,16,.84); border: 1px solid var(--border);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    #motionPad {
+      width: 64px; height: 64px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16);
+      background: radial-gradient(circle, rgba(251,191,36,.10) 0%, rgba(255,255,255,.03) 70%);
+      position: relative; touch-action: none; margin: 4px auto 0;
+    }
+    #motionKnob {
+      width: 16px; height: 16px; border-radius: 999px; background: var(--amber);
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    }
+
+    /* Tablet Portrait Layout (iPad / Android Tabs) */
+    @media (min-width: 600px) and (orientation: portrait) {
+      #topBar { padding: max(14px, calc(var(--sat) + 8px)) max(16px, var(--sar)) 8px max(64px, calc(var(--sal) + 56px)); }
+      #workspace { padding: 0 14px max(12px, var(--sab)); gap: 10px; }
+      #portraitDock { padding: 12px 14px; gap: 8px; }
+      #drawerBody { max-height: 270px; }
+      .stock-btn { min-width: 168px; padding: 10px 12px; }
+      #btnShutter { width: 58px; height: 58px; }
+      #btnShutterInner { width: 44px; height: 44px; }
+      #btnRecord { width: 42px; height: 42px; }
+      #lastShotBtn { width: 44px; height: 44px; }
+    }
+
+    /* Tablet & Wide Landscape Studio Layout */
+    @media (min-width: 760px) and (orientation: landscape) {
+      #topBar { padding: max(10px, calc(var(--sat) + 6px)) max(14px, var(--sar)) 6px max(64px, calc(var(--sal) + 56px)); }
+      #workspace { flex-direction: row; padding: 0 12px max(10px, var(--sab)); gap: 10px; }
+      #portraitDock { width: 360px; max-width: 42vw; height: 100%; padding: 12px; }
+      #drawerBody { flex: 1; max-height: none; }
+      .stock-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; overflow-x: hidden; overflow-y: auto; }
+      .stock-btn { min-width: 0; }
+      #btnShutter { width: 56px; height: 56px; }
+      #btnShutterInner { width: 42px; height: 42px; }
+    }
+  </style>
+</head>
+<body>
+<div id="appShell">
+  <input id="photoInput" type="file" accept="image/*" class="hidden" />
+
+  <header id="topBar">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <div class="brand-title">CAMFUSION</div>
+        <div id="statusBadge" class="mono">STUDIO • READY</div>
+      </div>
+    </div>
+    <div class="seg">
+      <button id="btnModeLive" type="button">LIVE CAM</button>
+      <button id="btnModeImport" type="button">IMPORT</button>
+      <button id="btnModeDemo" type="button" class="active">STUDIO</button>
+    </div>
+    <div class="top-actions">
+      <button id="btnTorch" type="button" class="icon-btn hidden" title="Flash / Torch">⚡</button>
+      <button id="btnFlipCam" type="button" class="icon-btn hidden" title="Flip Camera">↻</button>
+      <button id="btnWipeCompare" type="button" class="pill-btn">SPLIT</button>
+      <button id="btnBypassRaw" type="button" class="pill-btn">RAW</button>
+      <button id="btnMoreMenu" type="button" class="icon-btn" title="More">•••</button>
+    </div>
+  </header>
+
+  <div id="moreMenu" class="hidden">
+    <button id="btnSfxToggle" type="button">SFX: ON</button>
+    <button id="btnDateOsd" type="button">DATE STAMP: OFF</button>
+    <button id="btnDoubleExp" type="button">2-SHOT BLEND: OFF</button>
+    <button id="btnExportQuality" type="button">QUALITY: HIGH 92%</button>
+    <button id="btnResetAll" type="button" style="color:#fca5a5;">RESET DEFAULTS</button>
+  </div>
+
+  <main id="workspace">
+    <section id="stageWrap">
+      <div id="demoBar">
+        <div id="demoPills" class="scroll-row no-sb">
+          <button type="button" class="chip active" data-demo="0">70S DESI</button>
+          <button type="button" class="chip" data-demo="1">HK SUBWAY</button>
+          <button type="button" class="chip" data-demo="2">GOLDEN HOUR</button>
+          <button type="button" class="chip" data-demo="3">NEON RAIN</button>
+        </div>
+        <button id="btnNewSeed" type="button" class="chip" style="pointer-events:auto;">NEW SEED</button>
+      </div>
+
+      <div id="recBadge" class="hidden mono"><span id="recDot"></span><span id="recTime">00:00</span></div>
+      <div id="toastBanner" class="mono"></div>
+      <div id="shutterFlash"></div>
+      <div id="activeLookBadge" class="mono">01 PORTRA 400</div>
+
+      <div id="canvasFrame">
+        <canvas id="glCanvas"></canvas>
+        <div id="focusReticle" class="hidden">
+          <div id="focusEvLabel" class="mono">AF/AE • 0.0 EV</div>
+          <div id="sunExposureTrack" title="Drag up/down for EV">
+            <div class="line"><div id="sunKnob">☀</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="zoomPill" class="mono">
+        <button id="btnZoomW" type="button">W</button>
+        <span id="zoomLabel">1.0x</span>
+        <button id="btnZoomT" type="button">T</button>
+      </div>
+      <button id="aspectHudBtn" type="button" class="mono" title="Cycle Camera Aspect Ratio">3:4</button>
+      <div id="motionPadWrap" class="hidden">
+        <div class="mono" style="font-size:8px;color:var(--amber);font-weight:700;">STREAK VEC</div>
+        <div id="motionPad"><div id="motionKnob"></div></div>
+      </div>
+
+      <div id="camWarmupBanner" class="hidden">
+        <div class="mono" style="font-size:11px;color:var(--amber);font-weight:700;">WARMING OPTICS...</div>
+      </div>
+      <div id="camPromptBanner" class="hidden">
+        <div class="mono" style="font-size:11px;color:#e4e4e7;">CAMERA ACCESS REQUIRED FOR LIVE VIEW</div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnEnableCam" type="button" class="pill-btn active">ENABLE CAM</button>
+          <button id="btnPickFileFallback" type="button" class="pill-btn">IMPORT PHOTO</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="portraitDock">
+      <div class="tab-row">
+        <div class="tabs no-sb">
+          <button type="button" class="tab-btn active" data-tab="stocks">STOCKS</button>
+          <button type="button" class="tab-btn" data-tab="optics">OPTICS</button>
+          <button type="button" class="tab-btn" data-tab="tone">TONE</button>
+          <button type="button" class="tab-btn" data-tab="frame">FRAME</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+          <button id="btnTuneToggle" type="button" class="pill-btn" title="Show / Hide Grade Sliders">TUNE</button>
+          <button id="btnToggleDrawer" type="button" class="icon-btn" title="Collapse / Expand">⌄</button>
+        </div>
+      </div>
+
+      <div id="drawerBody" class="no-sb">
+        <!-- STOCKS TAB -->
+        <div id="panel-stocks" class="tab-panel" style="display:flex;flex-direction:column;gap:6px;">
+          <div class="scroll-row no-sb">
+            <button type="button" class="chip purple" id="btnJumpVhs">VHS / CAM</button>
+            <button type="button" class="chip" id="btnJumpDesi">★ DESI VINTAGE</button>
+            <button type="button" class="chip green" id="btnJumpHk">90S HK</button>
+            <button type="button" class="chip" id="btnJump60s">60S–70S FILM</button>
+            <button type="button" class="chip green" id="btnJumpGraphic">GRAPHIC 1-BIT</button>
+            <button type="button" class="chip" id="btnJumpProj">PROJECTOR 8MM</button>
+          </div>
+          <div class="scroll-row no-sb">
+            <span class="mono" style="font-size:9px;color:var(--muted);">LOOKS</span>
+            <button type="button" class="chip active" id="btnSaveLook">+ SAVE</button>
+            <button type="button" class="chip look-slot" data-slot="0">L1 • EMPTY</button>
+            <button type="button" class="chip look-slot" data-slot="1">L2 • EMPTY</button>
+            <button type="button" class="chip look-slot" data-slot="2">L3 • EMPTY</button>
+            <button type="button" class="chip look-slot" data-slot="3">L4 • EMPTY</button>
+          </div>
+          <div id="stockStrip" class="stock-strip no-sb"></div>
+        </div>
+
+        <!-- OPTICS TAB -->
+        <div id="panel-optics" class="tab-panel hidden" style="display:flex;flex-direction:column;gap:6px;">
+          <div class="scroll-row no-sb">
+            <button type="button" class="chip" id="btnApertureMode">f/8.0</button>
+            <button type="button" class="chip" id="btnFocusPeaking">PEAKING</button>
+            <button type="button" class="chip" id="btnWideOptic">21MM WIDE</button>
+            <button type="button" class="chip" id="btnFisheye">FISHEYE</button>
+            <button type="button" class="chip" id="btnProMist">PRO-MIST</button>
+            <button type="button" class="chip" id="btnAnamorphic">ANAMORPHIC</button>
+            <button type="button" class="chip" id="btnPetzval">PETZVAL</button>
+            <button type="button" class="chip" id="btnDiopter">DIOPTER</button>
+            <button type="button" class="chip" id="btnPrism">PRISM</button>
+            <button type="button" class="chip" id="btnMultiPrism">MULTI-PRISM</button>
+          </div>
+          <div id="opticSubWrap" class="sub-wrap hidden">
+            <div id="opticSubBar" class="subtool-bar no-sb"></div>
+            <div id="opticSingleSlider" class="sub-slider-box hidden">
+              <span id="opticSlLabel" class="sub-slider-lbl mono">INT</span>
+              <input id="opticSlInput" type="range" min="0" max="100" value="50" />
+              <span id="opticSlVal" class="sub-slider-val mono">50%</span>
+            </div>
+          </div>
+          <div class="ctrl-grid">
+            <div class="ctrl-box">
+              <div class="ctrl-head"><span>SHUTTER DRAG</span><span id="valDrag">18%</span></div>
+              <input id="slDrag" type="range" min="0" max="100" value="18" />
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-head"><span>HALATION / BLOOM</span><span id="valHalation">46%</span></div>
+              <input id="slHalation" type="range" min="0" max="100" value="46" />
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-head"><span>FOCUS ZONE</span><span id="valFocusZone">22%</span></div>
+              <input id="slFocusZone" type="range" min="8" max="60" value="22" />
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-head"><span>PRISM / ANA INT</span><span id="valOpticInt">55%</span></div>
+              <input id="slOpticInt" type="range" min="0" max="100" value="55" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TONE TAB -->
+        <div id="panel-tone" class="tab-panel hidden" style="display:flex;flex-direction:column;gap:6px;">
+          <div class="scroll-row no-sb">
+            <button type="button" class="chip active" id="btnDesiSkin">DESI SKIN: ON</button>
+            <button type="button" class="chip" id="btnLabChem">CHEM: STD</button>
+            <button type="button" class="chip" id="btnNightshot">NIGHTSHOT IR</button>
+            <button type="button" class="chip" id="btnLightLeak">LIGHT LEAK</button>
+            <button type="button" class="chip" id="btnTapeVfx">TAPE VFX</button>
+            <button type="button" class="chip" id="btnCrtOn">CRT PHOSPHOR</button>
+            <button type="button" class="chip" id="btnStepPrint">STEP PRINT</button>
+            <button type="button" class="chip purple" id="btnPixelArt">16-BIT PIXEL</button>
+          </div>
+          <div id="crtSubBar" class="sub-wrap hidden">
+            <div class="subtool-bar no-sb">
+              <span class="subtool-tag mono">CRT</span>
+              <button type="button" class="chip active" id="btnCrtTriad">APERTURE</button>
+              <button type="button" class="sub-param-btn active" data-crtp="lines">LINES <span id="valCrtLines">240</span></button>
+              <button type="button" class="sub-param-btn" data-crtp="scan">SCAN <span id="valCrtScan">55%</span></button>
+              <button type="button" class="sub-param-btn" data-crtp="curve">CURVE <span id="valCrtCurve">45%</span></button>
+            </div>
+            <div class="sub-slider-box">
+              <span id="crtSlLbl" class="sub-slider-lbl mono">LINES</span>
+              <input id="slCrtLines" type="range" min="80" max="420" value="240" />
+              <input id="slCrtScan" type="range" min="0" max="100" value="55" class="hidden" />
+              <input id="slCrtCurve" type="range" min="0" max="100" value="45" class="hidden" />
+              <span id="crtSlVal" class="sub-slider-val mono">240</span>
+            </div>
+          </div>
+          <div id="pixelSubBar" class="sub-wrap hidden">
+            <div class="subtool-bar no-sb">
+              <span class="subtool-tag mono">16-BIT</span>
+              <button type="button" class="chip active" id="btnPixMode">STUDIO 16</button>
+              <button type="button" class="sub-param-btn active" data-pixp="size">SIZE <span id="valPixSize">7</span></button>
+              <button type="button" class="sub-param-btn" data-pixp="cols">COLS <span id="valPixCols">16</span></button>
+              <button type="button" class="sub-param-btn" data-pixp="dither">DITHER <span id="valPixDither">32%</span></button>
+              <button type="button" class="sub-param-btn" data-pixp="ink">INK <span id="valPixOut">62%</span></button>
+            </div>
+            <div class="sub-slider-box">
+              <span id="pixSlLbl" class="sub-slider-lbl mono">SIZE</span>
+              <input id="slPixSize" type="range" min="1" max="10" value="7" />
+              <input id="slPixCols" type="range" min="3" max="16" value="16" class="hidden" />
+              <input id="slPixDither" type="range" min="0" max="100" value="32" class="hidden" />
+              <input id="slPixOut" type="range" min="0" max="100" value="62" class="hidden" />
+              <span id="pixSlVal" class="sub-slider-val mono">7</span>
+            </div>
+          </div>
+          <div class="ctrl-grid">
+            <div class="ctrl-box">
+              <div class="ctrl-head"><span>GRAIN &amp; DUST</span><span id="valGrain">52%</span></div>
+              <input id="slGrain" type="range" min="0" max="100" value="52" />
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-head"><span>PAPER FADE</span><span id="valFade">28%</span></div>
+              <input id="slFade" type="range" min="0" max="100" value="28" />
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-head"><span>STOCK MIX</span><span id="valMix">100%</span></div>
+              <input id="slMix" type="range" min="0" max="100" value="100" />
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-head"><span>SKIN GUARD</span><span id="valSkin">88%</span></div>
+              <input id="slSkin" type="range" min="0" max="100" value="88" />
+            </div>
+          </div>
+        </div>
+
+        <!-- FRAME TAB -->
+        <div id="panel-frame" class="tab-panel hidden" style="display:flex;flex-direction:column;gap:6px;">
+          <div class="scroll-row no-sb" id="aspectStrip">
+            <button type="button" class="chip active" data-aspect="3:4">3:4</button>
+            <button type="button" class="chip" data-aspect="4:3">4:3</button>
+            <button type="button" class="chip" data-aspect="3:2">3:2</button>
+            <button type="button" class="chip" data-aspect="2:3">2:3</button>
+            <button type="button" class="chip" data-aspect="16:9">16:9</button>
+            <button type="button" class="chip" data-aspect="9:16">9:16</button>
+            <button type="button" class="chip" data-aspect="1:1">1:1</button>
+            <button type="button" class="chip" data-aspect="4:5">4:5</button>
+            <button type="button" class="chip" data-aspect="2.39:1">2.39:1</button>
+          </div>
+          <div class="scroll-row no-sb" id="frameStrip">
+            <button type="button" class="chip active" data-frame="0">NO FRAME</button>
+            <button type="button" class="chip" data-frame="1">35MM SPROCKET</button>
+            <button type="button" class="chip" data-frame="2">POLAROID 600</button>
+            <button type="button" class="chip" data-frame="3">SUPER 8 GATE</button>
+            <button type="button" class="chip" data-frame="5">TRIPTYCH</button>
+            <button type="button" class="chip" data-frame="6">CRT BEZEL</button>
+            <button type="button" class="chip" data-frame="7">HALF-FRAME</button>
+            <button type="button" class="chip" data-frame="8">PROJECTOR ROOM</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="capture-row">
+        <div class="capture-left">
+          <button id="btnShutter" type="button" title="Capture Photo"><div id="btnShutterInner"></div></button>
+          <button id="btnRecord" type="button" title="Record Video"><div id="btnRecordDot"></div></button>
+        </div>
+        <button id="lastShotBtn" type="button" title="View Last Capture">
+          <img id="lastShotImg" class="hidden" alt="Last capture" />
+          <span id="lastShotIcon" style="font-size:14px;color:var(--muted);">▣</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div id="previewModal" class="hidden">
+    <div id="previewMediaWrap"></div>
+    <div id="previewMeta" class="mono" style="font-size:10px;color:var(--muted);"></div>
+    <div id="previewQualityRow" class="scroll-row no-sb" style="justify-content:center;max-width:100%;">
+      <button type="button" class="chip" data-qual="std">STD 80%</button>
+      <button type="button" class="chip active" data-qual="high">HIGH 92%</button>
+      <button type="button" class="chip" data-qual="max">MAX 100%</button>
+      <button type="button" class="chip" data-qual="png">LOSSLESS PNG</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+      <button id="btnSharePhotos" type="button" class="pill-btn active">SAVE TO GALLERY</button>
+      <a id="btnDownloadMedia" class="pill-btn" download="camfusion.jpg" style="text-decoration:none;">DOWNLOAD</a>
+      <button id="btnClosePreview" type="button" class="pill-btn">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const STOCKS = [
+    { id: 0,  name: '01 PORTRA 400',       sub: 'Warm Skin & Pastel Highlights',      hal: 52, drag: 0,  grain: 34, fade: 22, skin: 90 },
+    { id: 1,  name: '02 KODACHROME 64',    sub: 'Archival Reds & Deep Blacks',        hal: 36, drag: 0,  grain: 42, fade: 14, skin: 84 },
+    { id: 2,  name: '03 CINESTILL 800T',   sub: 'Tungsten Night & Red Halation',      hal: 72, drag: 0,  grain: 46, fade: 24, skin: 82 },
+    { id: 3,  name: '04 ILFORD HP5 400',   sub: 'Panchromatic Silver Monochrome',     hal: 44, drag: 0,  grain: 58, fade: 26, skin: 80 },
+    { id: 4,  name: '05 FUJI SUPERIA 400', sub: 'Mint-Sage Greens & Clean Whites',    hal: 54, drag: 0,  grain: 38, fade: 18, skin: 86 },
+    { id: 5,  name: '06 POLAROID SX-70',   sub: 'Creamy Matte Instant Film',          hal: 62, drag: 0,  grain: 44, fade: 48, skin: 85 },
+    { id: 6,  name: '07 TRI-X 400 PUSH',   sub: 'Gritty +2 Stop Street Contrast',     hal: 48, drag: 0,  grain: 74, fade: 18, skin: 78 },
+    { id: 7,  name: '08 EKTACHROME E100',  sub: 'Crisp Slide & Cobalt Blues',         hal: 42, drag: 0,  grain: 30, fade: 12, skin: 84 },
+    { id: 8,  name: '09 AGFA VISTA 200',   sub: 'Punchy Reds & Flash Center Pop',     hal: 60, drag: 0,  grain: 48, fade: 20, skin: 86 },
+    { id: 9,  name: '10 RISOGRAPH',        sub: 'Teal & Sunshine Yellow Ink Screen',  hal: 30, drag: 25, grain: 52, fade: 28, skin: 74 },
+    { id: 10, name: '11 CYANOTYPE',        sub: 'Prussian Blue & Ivory Rag Print',    hal: 24, drag: 0,  grain: 44, fade: 42, skin: 80 },
+    { id: 11, name: '12 HALFTONE ZINE',    sub: '45° Newsprint Dot Matrix',           hal: 28, drag: 0,  grain: 68, fade: 22, skin: 80 },
+    { id: 12, name: '13 SILVER GELATIN',   sub: 'Selenium Baryta Darkroom Print',     hal: 48, drag: 0,  grain: 48, fade: 34, skin: 84 },
+    { id: 13, name: '14 LOMO REDSCALE',    sub: 'Molten Amber & Crimson Layer',       hal: 74, drag: 0,  grain: 58, fade: 30, skin: 72 },
+    { id: 14, name: '15 CHUNGKING 800',    sub: '90s HK Neon Jade & Tungsten',        hal: 68, drag: 18, grain: 62, fade: 24, skin: 55 },
+    { id: 15, name: '16 FALLEN ANGELS',    sub: 'Acid Chartreuse & Wide Night',       hal: 74, drag: 32, grain: 60, fade: 22, skin: 50 },
+    { id: 16, name: '17 MIDNIGHT 500T',    sub: 'Sapphire Shadows & Cyan Neon',       hal: 70, drag: 12, grain: 56, fade: 20, skin: 48 },
+    { id: 17, name: '18 KODA SLIDE 80S',   sub: 'Cool Slate & Punchy Crimson',        hal: 34, drag: 0,  grain: 44, fade: 14, skin: 76 },
+    { id: 18, name: '19 EASTMAN 70S',      sub: 'Desi 35mm Sindoor & Turmeric',       hal: 42, drag: 0,  grain: 48, fade: 20, skin: 88 },
+    { id: 19, name: '20 PTV / DD TAPE',    sub: '80s Broadcast U-Matic & 240i Hum',   hal: 36, drag: 0,  grain: 54, fade: 32, skin: 88 },
+    { id: 20, name: '21 DESI AGFA 90S',    sub: 'Sun-Hazed Album Sage & Cream',       hal: 58, drag: 0,  grain: 56, fade: 44, skin: 86 },
+    { id: 21, name: '22 SHAHI TECH',       sub: 'Emerald Shadows & Candle Amber',     hal: 54, drag: 0,  grain: 44, fade: 18, skin: 88 },
+    { id: 22, name: '23 VHS SUNSET 94',    sub: 'Warm Y/C Chroma Bleed & Snow',       hal: 56, drag: 10, grain: 54, fade: 24, skin: 82 },
+    { id: 23, name: '24 MINIDV 2002',      sub: 'Crisp CCD Ringing & Cool Pastel',    hal: 42, drag: 0,  grain: 62, fade: 14, skin: 78 },
+    { id: 24, name: '25 VIDEO8 OSD 98',    sub: 'Soft Tape Roll-Off & Magenta Cast',  hal: 60, drag: 10, grain: 50, fade: 22, skin: 80 },
+    { id: 25, name: '26 CRIMSON TAPE 89',  sub: 'Crushed Velvet & Rose Signal',       hal: 54, drag: 12, grain: 60, fade: 16, skin: 45 },
+    { id: 26, name: '27 DUSK CAM 480I',    sub: 'Blue-Hour Interlaced Camcorder',     hal: 36, drag: 0,  grain: 68, fade: 18, skin: 65 },
+    { id: 27, name: '28 NIGHT CCD 99',     sub: 'CCD Specular Streaks & Night Gain',  hal: 68, drag: 16, grain: 58, fade: 20, skin: 72 },
+    { id: 28, name: '29 BAVA GOTHIC 64',   sub: 'Slate-Teal & Oxblood Technicolor',   hal: 40, drag: 0,  grain: 50, fade: 16, skin: 42 },
+    { id: 29, name: '30 OCHRE CAFE 74',    sub: 'Tea-Stained Olive & Golden Mid',     hal: 52, drag: 0,  grain: 56, fade: 26, skin: 76 },
+    { id: 30, name: '31 PERSIAN WAVE 77',  sub: 'Charcoal-Violet & Crimson Plum',     hal: 42, drag: 0,  grain: 48, fade: 14, skin: 55 },
+    { id: 31, name: '32 TUNGSTEN NOIR 78', sub: 'Practical Lamp Olive & Umber',       hal: 62, drag: 0,  grain: 54, fade: 16, skin: 68 },
+    { id: 32, name: '33 XEROX STIPPLE',    sub: '1-Bit Photocopy Stipple B&W',        hal: 24, drag: 0,  grain: 62, fade: 6,  skin: 65 },
+    { id: 33, name: '34 NOKIA 3310 LCD',   sub: 'Olive Bayer Matrix 1-Bit Grid',      hal: 10, drag: 0,  grain: 46, fade: 10, skin: 60 },
+    { id: 34, name: '35 COBALT RISO',      sub: 'Tri-Tone Black, Cobalt & Cream',     hal: 28, drag: 0,  grain: 64, fade: 8,  skin: 65 },
+    { id: 35, name: '36 PROJECTOR 8MM',    sub: 'Dark-Room Wall Beam & Warm Bulb',    hal: 62, drag: 0,  grain: 54, fade: 34, skin: 80 }
+  ];
+
+  const ASPECTS = {
+    '3:4': 3 / 4, '4:3': 4 / 3, '3:2': 3 / 2, '2:3': 2 / 3,
+    '16:9': 16 / 9, '9:16': 9 / 16, '1:1': 1, '4:5': 4 / 5, '2.39:1': 2.39
+  };
+  const ASPECT_ORDER = ['3:4', '4:3', '3:2', '2:3', '16:9', '9:16', '1:1', '4:5', '2.39:1'];
+  const EXPORT_QUALITIES = {
+    std:  { id: 'std',  label: 'STD 80%',      mime: 'image/jpeg', q: 0.80, maxW: 1600, ext: 'jpg' },
+    high: { id: 'high', label: 'HIGH 92%',     mime: 'image/jpeg', q: 0.92, maxW: 2160, ext: 'jpg' },
+    max:  { id: 'max',  label: 'MAX 100%',     mime: 'image/jpeg', q: 1.00, maxW: 3840, ext: 'jpg' },
+    png:  { id: 'png',  label: 'LOSSLESS PNG', mime: 'image/png',  q: 1.00, maxW: 3840, ext: 'png' }
+  };
+  const QUALITY_ORDER = ['std', 'high', 'max', 'png'];
+  const APERTURES = [
+    { label: 'f/1.4', blur: 0.018 },
+    { label: 'f/2.0', blur: 0.011 },
+    { label: 'f/2.8', blur: 0.006 },
+    { label: 'f/8.0', blur: 0.001 }
+  ];
+  const LAB_CHEM = ['CHEM: STD', 'CHEM: BLEACH', 'CHEM: X-PRO'];
+
+  const state = {
+    mode: 'demo',
+    demoScene: 0,
+    stock: 0,
+    frameStyle: 0,
+    aspectKey: (window.innerHeight > window.innerWidth) ? '3:4' : '4:3',
+    exportQuality: 'high',
+    halation: 0.52,
+    drag: 0.0,
+    grain: 0.34,
+    fade: 0.22,
+    skinGuard: 0.90,
+    stockMix: 1.0,
+    evBias: 0.0,
+    desiSkin: true,
+    labChem: 0,
+    nightshot: false,
+    lightLeak: false,
+    tapeVfx: false,
+    crtOn: false,
+    stepPrint: false,
+    wideOptic: false,
+    fisheye: false,
+    proMist: false,
+    anamorphic: false,
+    petzval: false,
+    diopter: false,
+    prism: false,
+    opticInt: 0.55,
+    activeOpticSub: null,
+    fisheyeMode: 0,
+    fisheyeInt: 0.65,
+    fisheyeVig: 0.72,
+    fisheyeSoft: 0.55,
+    wideInt: 0.55,
+    wideVig: 0.45,
+    proMistGrade: 1,
+    proMistInt: 0.60,
+    anaColor: 0,
+    anaInt: 0.70,
+    petzvalInt: 0.75,
+    petzvalCenter: 0.26,
+    diopterDir: 0,
+    diopterInt: 0.70,
+    prismMode: 0,
+    prismInt: 0.70,
+    multiPrism: false,
+    multiFacets: 5,
+    multiAngle: 0.25,
+    multiSpread: 0.55,
+    multiAutoSpin: true,
+    crtLines: 240,
+    crtScan: 0.55,
+    crtCurve: 0.45,
+    crtTriad: true,
+    crtMask: 0,
+    pixelArt: false,
+    pixMode: 3,
+    pixSize: 7,
+    pixCols: 16,
+    pixDither: 0.32,
+    pixOut: 0.62,
+    focusPoint: { x: 0.5, y: 0.5 },
+    focusActive: false,
+    focusApIdx: 3,
+    focusZone: 0.22,
+    focusPeaking: false,
+    afLocked: false,
+    zoom: 1.0,
+    targetZoom: 1.0,
+    pan: { x: 0, y: 0 },
+    targetPan: { x: 0, y: 0 },
+    motionVec: { x: 0.55, y: -0.25 },
+    wipeCompare: false,
+    bypassRaw: false,
+    sfxOn: true,
+    dateOsd: false,
+    doubleExp: false,
+    doubleBlend: 0,
+    facingMode: 'environment',
+    activeDeviceId: null,
+    mediaStream: null,
+    torchOn: false,
+    isRecording: false,
+    mediaRecorder: null,
+    recChunks: [],
+    recStart: 0,
+    recTimer: null,
+    importedImg: null,
+    seed: 13.37,
+    startTime: performance.now(),
+    stepCounter: 0
+  };
+
+  // DOM
+  const $ = function (id) { return document.getElementById(id); };
+  const glCanvas = $('glCanvas');
+  const canvasFrame = $('canvasFrame');
+  const stageWrap = $('stageWrap');
+  const cameraVideo = document.createElement('video');
+  cameraVideo.muted = true; cameraVideo.playsInline = true; cameraVideo.controls = false; cameraVideo.disablePictureInPicture = true;
+  const photoInput = $('photoInput');
+  const statusBadge = $('statusBadge');
+  const toastBanner = $('toastBanner');
+  const focusReticle = $('focusReticle');
+  const focusEvLabel = $('focusEvLabel');
+  const sunKnob = $('sunKnob');
+  const sunExposureTrack = $('sunExposureTrack');
+  const btnTorch = $('btnTorch');
+  const btnFlipCam = $('btnFlipCam');
+  const zoomLabel = $('zoomLabel');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastBanner.textContent = msg;
+    toastBanner.style.opacity = '1';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastBanner.style.opacity = '0'; }, 2100);
+  }
+
+  let audioCtx = null;
+  function playSfx(kind) {
+    if (!state.sfxOn) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = kind === 'shutter' ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(kind === 'shutter' ? 520 : 880, audioCtx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(kind === 'shutter' ? 140 : 420, audioCtx.currentTime + 0.06);
+      g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.07);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + 0.08);
+    } catch (e) {}
+  }
+
+  // Procedural Demo Scenes (4 distinct analog compositions)
+  const demoCanvases = [0, 1, 2, 3].map(function (idx) {
+    const c = document.createElement('canvas');
+    c.width = 960; c.height = 720;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 960, 720);
+    if (idx === 0) {
+      g.addColorStop(0, '#3e2723'); g.addColorStop(0.55, '#8d5b3e'); g.addColorStop(1, '#1e1b18');
+    } else if (idx === 1) {
+      g.addColorStop(0, '#072a24'); g.addColorStop(0.5, '#134e4a'); g.addColorStop(1, '#090d12');
+    } else if (idx === 2) {
+      g.addColorStop(0, '#7c2d12'); g.addColorStop(0.5, '#d97706'); g.addColorStop(1, '#292524');
+    } else {
+      g.addColorStop(0, '#090d24'); g.addColorStop(0.55, '#1e1b4b'); g.addColorStop(1, '#050509');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 960, 720);
+
+    // Subject silhouette + warm practicals
+    ctx.fillStyle = idx === 1 ? 'rgba(110, 231, 183, 0.25)' : 'rgba(253, 224, 171, 0.22)';
+    ctx.beginPath(); ctx.arc(690, 180, 95, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = idx === 3 ? '#f43f5e' : '#fbbf24';
+    ctx.beginPath(); ctx.arc(690, 180, 32, 0, Math.PI * 2); ctx.fill();
+
+    // Portrait bust for skin-tone & contrast testing
+    const skin = ctx.createRadialGradient(360, 300, 18, 360, 315, 115);
+    skin.addColorStop(0, '#e0ac84'); skin.addColorStop(0.7, '#b57b56'); skin.addColorStop(1, '#5d3a24');
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.ellipse(360, 305, 86, 108, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath(); ctx.ellipse(360, 235, 92, 54, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = idx === 0 ? '#b91c1c' : '#27272a';
+    ctx.beginPath(); ctx.ellipse(360, 560, 175, 170, 0, Math.PI, Math.PI * 2); ctx.fill();
+
+    // Specular accent strips
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.fillRect(110, 120, 12, 260);
+    ctx.fillStyle = idx === 3 ? 'rgba(56,189,248,0.55)' : 'rgba(251,146,60,0.45)';
+    ctx.fillRect(780, 320, 90, 14);
+    return c;
+  });
+
+  // WebGL2 Setup
+  const gl = glCanvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false, alpha: false });
+  if (!gl) {
+    statusBadge.textContent = 'WEBGL2 REQUIRED';
+    showToast('WebGL2 unavailable on this browser.');
+    return;
+  }
+
+  const VERT_SRC = `#version 300 es
+  in vec2 aPos;
+  out vec2 vUv;
+  void main() {
+    vUv = aPos * 0.5 + 0.5;
+    gl_Position = vec4(aPos, 0.0, 1.0);
+  }`;
+
+  const TEMP_FRAG_SRC = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform sampler2D uCurrentTex;
+  uniform sampler2D uPrevTex;
+  uniform float uBlend;
+  out vec4 fragColor;
+  void main() {
+    vec4 cur = texture(uCurrentTex, vUv);
+    vec4 prev = texture(uPrevTex, vUv);
+    fragColor = mix(cur, prev, clamp(uBlend, 0.0, 0.90));
+  }`;
+
+  const FRAG_SRC = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform sampler2D uSourceTex;
+  uniform sampler2D uDoubleTex;
+  uniform sampler2D uFrameTex;
+  uniform vec2 uRes;
+  uniform vec2 uSrcRes;
+  uniform float uTime;
+  uniform float uSeed;
+  uniform bool uIsLive;
+  uniform bool uMirrorFront;
+  uniform int uStock;
+  uniform int uFrameStyle;
+  uniform bool uDateOsd;
+  uniform bool uBypassRaw;
+  uniform bool uWipeCompare;
+  uniform float uZoom;
+  uniform vec2 uPan;
+  uniform float uEvBias;
+  uniform float uHalation;
+  uniform float uDrag;
+  uniform float uGrain;
+  uniform float uFade;
+  uniform float uSkinGuard;
+  uniform float uStockMix;
+  uniform bool uDesiSkin;
+  uniform int uLabChem;
+  uniform bool uNightshot;
+  uniform bool uLightLeak;
+  uniform bool uTapeVfx;
+  uniform bool uCrtOn;
+  uniform bool uStepPrint;
+  uniform bool uWideOptic;
+  uniform bool uFisheye;
+  uniform bool uProMist;
+  uniform bool uAnamorphic;
+  uniform bool uPetzval;
+  uniform bool uDiopter;
+  uniform bool uPrism;
+  uniform float uOpticInt;
+  uniform int uFisheyeMode;
+  uniform float uFisheyeInt;
+  uniform float uFisheyeVig;
+  uniform float uFisheyeSoft;
+  uniform float uWideInt;
+  uniform float uWideVig;
+  uniform float uProMistInt;
+  uniform int uAnaColor;
+  uniform float uAnaInt;
+  uniform float uPetzvalInt;
+  uniform float uPetzvalCenter;
+  uniform int uDiopterDir;
+  uniform float uDiopterInt;
+  uniform int uPrismMode;
+  uniform float uPrismInt;
+  uniform bool uMultiPrism;
+  uniform int uMultiFacets;
+  uniform float uMultiAngle;
+  uniform float uMultiSpread;
+  uniform bool uMultiAutoSpin;
+  uniform float uCrtLines;
+  uniform float uCrtScan;
+  uniform float uCrtCurve;
+  uniform bool uCrtTriad;
+  uniform int uCrtMask;
+  uniform bool uPixelArt;
+  uniform int uPixMode;
+  uniform float uPixSize;
+  uniform float uPixCols;
+  uniform float uPixDither;
+  uniform float uPixOut;
+  uniform vec2 uFocusPoint;
+  uniform bool uFocusActive;
+  uniform float uFocusAperture;
+  uniform float uFocusZone;
+  uniform bool uFocusPeaking;
+  uniform vec2 uMotionVec;
+  uniform bool uDoubleExp;
+  uniform int uDoubleBlend;
+  out vec4 fragColor;
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+               mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
+  }
+  float fbm(vec2 p) {
+    return valueNoise(p) * 0.55 + valueNoise(p * 2.03 + 17.1) * 0.30 + valueNoise(p * 4.07 + 41.3) * 0.15;
+  }
+  float bayer4x4(vec2 p) {
+    vec2 c = mod(floor(p), 4.0);
+    int idx = int(c.y) * 4 + int(c.x);
+    if (idx == 0) return 0.0/16.0; if (idx == 1) return 8.0/16.0; if (idx == 2) return 2.0/16.0; if (idx == 3) return 10.0/16.0;
+    if (idx == 4) return 12.0/16.0; if (idx == 5) return 4.0/16.0; if (idx == 6) return 14.0/16.0; if (idx == 7) return 6.0/16.0;
+    if (idx == 8) return 3.0/16.0; if (idx == 9) return 11.0/16.0; if (idx == 10) return 1.0/16.0; if (idx == 11) return 9.0/16.0;
+    if (idx == 12) return 15.0/16.0; if (idx == 13) return 7.0/16.0; if (idx == 14) return 13.0/16.0;
+    return 5.0/16.0;
+  }
+  vec3 applyExposureEV(vec3 col, float ev) {
+    float gain = pow(2.0, ev * 0.72);
+    vec3 exposed = col * gain;
+    return clamp(exposed / (1.0 + max(vec3(0.0), exposed - 0.78) * 0.42), 0.0, 1.0);
+  }
+  vec3 filmCurve(vec3 c, float toeLift, float contrastAmt, float shoulderSoft) {
+    vec3 x = clamp(c, 0.0, 1.0);
+    vec3 s = x * x * (3.0 - 2.0 * x);
+    vec3 curved = mix(x, s, contrastAmt);
+    vec3 lifted = curved * (1.0 - toeLift) + toeLift;
+    return lifted / (1.0 + max(vec3(0.0), lifted - 0.76) * shoulderSoft);
+  }
+  vec3 gradeSplit(vec3 c, vec3 shadCol, vec3 midGain, vec3 highTint, float sat, float shadPivot, float highPivot) {
+    float luma = dot(c, vec3(0.299, 0.587, 0.114));
+    vec3 satCol = mix(vec3(luma), c, sat);
+    float shadW = 1.0 - smoothstep(0.0, shadPivot, luma);
+    float highW = smoothstep(highPivot, 0.96, luma);
+    vec3 g = satCol * midGain;
+    g = mix(g, g * 0.86 + shadCol, shadW * 0.72);
+    g = mix(g, g * highTint, highW * 0.68);
+    return clamp(g, 0.0, 1.25);
+  }
+  vec3 rgb2ycbcr(vec3 c) {
+    return vec3(
+      0.299 * c.r + 0.587 * c.g + 0.114 * c.b,
+      -0.168736 * c.r - 0.331264 * c.g + 0.5 * c.b,
+      0.5 * c.r - 0.418688 * c.g - 0.081312 * c.b
+    );
+  }
+  float computeSkinMask(vec3 rgb) {
+    vec3 ycc = rgb2ycbcr(rgb);
+    float crScore = smoothstep(uDesiSkin ? 0.010 : 0.015, 0.060, ycc.z) * (1.0 - smoothstep(uDesiSkin ? 0.24 : 0.18, 0.30, ycc.z));
+    float cbScore = smoothstep(uDesiSkin ? -0.17 : -0.14, -0.02, ycc.y) * (1.0 - smoothstep(0.028, 0.080, ycc.y));
+    float lumaV = smoothstep(0.03, 0.12, ycc.x) * (1.0 - smoothstep(0.92, 0.99, ycc.x));
+    return clamp(crScore * cbScore * lumaV * smoothstep(0.0, 0.048, rgb.r - rgb.b) * 1.5, 0.0, 1.0);
+  }
+  vec2 getWinUv(vec2 uv, out int stripIdx) {
+    stripIdx = 0;
+    if (uFrameStyle == 1) {
+      return clamp(vec2(uv.x, (uv.y - 0.075) / 0.85), 0.0, 1.0);
+    }
+    if (uFrameStyle == 2) {
+      return clamp((uv - vec2(0.06, 0.18)) / vec2(0.88, 0.76), 0.0, 1.0);
+    }
+    if (uFrameStyle == 3) {
+      vec2 weave = vec2(sin(uTime * 19.0) * 0.0018, cos(uTime * 14.0) * 0.0025);
+      return clamp((uv - vec2(0.07, 0.04)) / vec2(0.88, 0.92) + weave, 0.0, 1.0);
+    }
+    if (uFrameStyle == 5) {
+      if (0.3333 > uv.y) { stripIdx = 0; return vec2(uv.x, uv.y * 3.0); }
+      if (0.6666 > uv.y) { stripIdx = 1; return vec2(uv.x, (uv.y - 0.3333) * 3.0); }
+      stripIdx = 2; return vec2(uv.x, (uv.y - 0.6666) * 3.0);
+    }
+    if (uFrameStyle == 7) {
+      if (0.5 > uv.x) { stripIdx = 0; return vec2(uv.x * 2.0, uv.y); }
+      stripIdx = 1; return vec2((uv.x - 0.5) * 2.0, uv.y);
+    }
+    if (uFrameStyle == 8) {
+      return clamp((uv - vec2(0.06, 0.09)) / vec2(0.88, 0.82), 0.0, 1.0);
+    }
+    return uv;
+  }
+  vec2 mapAspectUv(vec2 winUv, int stripIdx) {
+    float dstAsp = uRes.x / max(uRes.y, 1.0);
+    if (uFrameStyle == 1) dstAsp *= (1.0 / 0.85);
+    else if (uFrameStyle == 2) dstAsp *= (0.88 / 0.76);
+    else if (uFrameStyle == 3) dstAsp *= (0.88 / 0.92);
+    else if (uFrameStyle == 5) dstAsp *= 3.0;
+    else if (uFrameStyle == 7) dstAsp *= 0.5;
+    else if (uFrameStyle == 8) dstAsp *= (0.88 / 0.82);
+    vec2 warped = winUv;
+    if (uFisheye) {
+      vec2 fc = (warped - 0.5) * vec2(dstAsp, 1.0);
+      float maxR = 0.5 * min(dstAsp, 1.0);
+      float r = length(fc) / max(maxR, 0.001);
+      if (r > 0.0001) {
+        float rNew = r;
+        if (uFisheyeMode == 0) {
+          // Smooth equidistant barrel projection (no center kink)
+          float k = 0.35 + uFisheyeInt * 1.45;
+          rNew = r * (1.0 + k * r * r) / (1.0 + k * 0.52);
+        } else {
+          // Smooth atan pincushion/concave bowl (zero singularity at r = 0)
+          float k = 0.55 + uFisheyeInt * 2.15;
+          rNew = atan(r * k) / max(atan(k), 0.001);
+        }
+        vec2 fcNew = (fc / r) * rNew;
+        warped = fcNew / vec2(dstAsp, 1.0) + 0.5;
+      }
+    } else if (uWideOptic) {
+      vec2 fc = warped - 0.5;
+      warped = fc * (1.0 + dot(fc, fc) * (0.36 * uWideInt)) + 0.5;
+    }
+    float srcAsp = uSrcRes.x / max(uSrcRes.y, 1.0);
+    vec2 scale = vec2(1.0);
+    if (dstAsp > srcAsp) scale.y = srcAsp / dstAsp; else scale.x = dstAsp / srcAsp;
+    float z = max(uZoom, 1.0);
+    vec2 shift = vec2(0.0);
+    if (uFrameStyle == 5) {
+      float f = float(stripIdx);
+      z *= (1.0 + f * 0.075);
+      shift = vec2((f - 1.0) * 0.025, (1.0 - f) * 0.035);
+    }
+    vec2 zoomed = ((warped - 0.5) * scale) / z + 0.5 + uPan + shift;
+    if (uMirrorFront) zoomed.x = 1.0 - zoomed.x;
+    if (uIsLive) zoomed.y = 1.0 - zoomed.y;
+    return clamp(zoomed, 0.001, 0.999);
+  }
+  vec3 sampleOptics(vec2 uv, vec2 dir, float dragAmt, float dofBlur) {
+    if (0.001 >= dragAmt && 0.0001 >= dofBlur) return texture(uSourceTex, uv).rgb;
+    vec3 acc = vec3(0.0); float tw = 0.0;
+    float dw = smoothstep(0.01, 0.20, dragAmt);
+    for (int i = 0; i != 12; i++) {
+      float fi = float(i);
+      float t = fi / 11.0 - 0.35;
+      float ang = fi * 2.3999632;
+      vec2 off = vec2(cos(ang), sin(ang)) * dofBlur * sqrt(fi / 12.0) + dir * t * dragAmt * 0.08;
+      vec3 s = texture(uSourceTex, clamp(uv + off, 0.001, 0.999)).rgb;
+      float l = dot(s, vec3(0.299, 0.587, 0.114));
+      float w = (1.0 - abs(t) * 0.55 * dw) * (1.0 + smoothstep(0.55, 0.98, l) * 1.1 * dw);
+      acc += s * w; tw += w;
+    }
+    return acc / max(tw, 0.0001);
+  }
+  vec3 computeHalation(vec2 uv, float radiusPx) {
+    vec2 texel = 1.0 / max(uRes, vec2(1.0));
+    vec3 bloom = vec3(0.0); float total = 0.0;
+    for (int r = 1; r != 4; r++) {
+      float rad = float(r) * radiusPx;
+      for (int a = 0; a != 8; a++) {
+        float ang = float(a) * 0.78539816 + float(r) * 0.35;
+        vec3 s = applyExposureEV(texture(uSourceTex, clamp(uv + vec2(cos(ang), sin(ang)) * rad * texel, 0.001, 0.999)).rgb, uEvBias);
+        float l = dot(s, vec3(0.299, 0.587, 0.114));
+        float w = (1.0 / float(r)) * smoothstep(0.62, 0.98, l);
+        bloom += s * w; total += w;
+      }
+    }
+    return total > 0.0001 ? bloom / (total + 1.15) : vec3(0.0);
+  }
+  vec3 prismSpectrum(float t) {
+    vec3 c = clamp(abs(mod(t * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+    return c * c * (3.0 - 2.0 * c);
+  }
+  vec3 nearestAtelier(vec3 c, int maxCols) {
+    // Progressively ordered 18-color curated palette: first 3-5 are core anchors, higher counts add nuance
+    vec3 pal[18];
+    pal[0]  = vec3(0.075, 0.068, 0.098); // #131119 deep indigo black
+    pal[1]  = vec3(0.965, 0.855, 0.720); // #f6dab8 warm cream highlight
+    pal[2]  = vec3(0.765, 0.505, 0.355); // #c3815a warm terracotta
+    pal[3]  = vec3(0.228, 0.268, 0.308); // #3a444e steel blue-grey
+    pal[4]  = vec3(0.485, 0.285, 0.220); // #7c4938 sienna rust
+    pal[5]  = vec3(0.625, 0.695, 0.725); // #9fb1b9 cool silver-cyan
+    pal[6]  = vec3(0.118, 0.114, 0.155); // #1e1d27 charcoal plum
+    pal[7]  = vec3(0.865, 0.625, 0.455); // #dc9f74 amber peach
+    pal[8]  = vec3(0.308, 0.358, 0.398); // #4e5b65 mid slate
+    pal[9]  = vec3(0.345, 0.205, 0.175); // #58342c warm brown
+    pal[10] = vec3(0.925, 0.745, 0.575); // #ecbe93 soft skin peach
+    pal[11] = vec3(0.165, 0.176, 0.218); // #2a2d37 dark slate
+    pal[12] = vec3(0.625, 0.375, 0.265); // #9f6043 burnt copper
+    pal[13] = vec3(0.425, 0.478, 0.518); // #6c7a84 light slate
+    pal[14] = vec3(0.225, 0.140, 0.145); // #392425 dark maroon umber
+    pal[15] = vec3(0.990, 0.945, 0.880); // #fcf1e0 ivory highlight
+    pal[16] = vec3(0.185, 0.155, 0.205); // #2f2734 twilight mauve
+    pal[17] = vec3(0.825, 0.865, 0.875); // #d2dcdf ice white
+    int limit = maxCols;
+    if (limit < 3) limit = 3;
+    if (limit > 18) limit = 18;
+    vec3 best = pal[0];
+    float bestD = 99.0;
+    for (int i = 0; i < 18; i++) {
+      if (i >= limit) break;
+      vec3 d = c - pal[i];
+      // Perceptual weighted RGB distance (preserves skin & slate hue separation)
+      float dist = dot(d * d, vec3(0.30, 0.54, 0.16));
+      if (dist < bestD) { bestD = dist; best = pal[i]; }
+    }
+    return best;
+  }
+  vec3 rgb2yiq(vec3 c) {
+    return vec3(
+      dot(c, vec3(0.299, 0.587, 0.114)),
+      dot(c, vec3(0.5959, -0.2746, -0.3213)),
+      dot(c, vec3(0.2115, -0.5227, 0.3112))
+    );
+  }
+  vec3 yiq2rgb(vec3 yiq) {
+    return clamp(vec3(
+      yiq.x + 0.956 * yiq.y + 0.619 * yiq.z,
+      yiq.x - 0.272 * yiq.y - 0.647 * yiq.z,
+      yiq.x - 1.106 * yiq.y + 1.703 * yiq.z
+    ), 0.0, 1.0);
+  }
+  void main() {
+    int stripIdx = 0;
+    vec2 winUv = getWinUv(vUv, stripIdx);
+    vec2 crtUv = winUv;
+    if (uCrtOn) {
+      // Sample rough scene brightness for subtle CRT raster breathing (bloom swell)
+      vec3 bS = (texture(uSourceTex, vec2(0.32, 0.35)).rgb + texture(uSourceTex, vec2(0.68, 0.35)).rgb
+               + texture(uSourceTex, vec2(0.32, 0.65)).rgb + texture(uSourceTex, vec2(0.68, 0.65)).rgb) * 0.25;
+      float crtAvgL = dot(bS, vec3(0.299, 0.587, 0.114));
+      float breathe = 1.0 - smoothstep(0.35, 0.95, crtAvgL) * (0.014 + 0.012 * uCrtCurve);
+      vec2 cc = (crtUv - 0.5) * breathe;
+      crtUv = cc * (1.0 + dot(cc, cc) * (0.48 * uCrtCurve)) + 0.5;
+    }
+    vec2 uv = mapAspectUv(clamp(crtUv, 0.0, 1.0), stripIdx);
+    float stripEv = (uFrameStyle == 5) ? (float(stripIdx) - 1.0) * 0.14 : 0.0;
+    vec3 raw = applyExposureEV(texture(uSourceTex, uv).rgb, uEvBias + stripEv);
+    vec3 graded = raw;
+
+    if (!uBypassRaw) {
+      vec2 centerOff = winUv - 0.5;
+      float distSq = dot(centerOff, centerOff);
+      float fDist = length((winUv - uFocusPoint) * vec2(uRes.x / max(uRes.y, 1.0), 1.0));
+      float dofFall = smoothstep(uFocusZone * 0.65, uFocusZone + 0.55, fDist);
+      float dofBlur = (uFocusActive || uFocusAperture > 0.002) ? (dofFall * dofFall * uFocusAperture) : 0.0;
+      if (uWideOptic) dofBlur += smoothstep(0.20, 0.55, distSq) * (0.010 * uWideInt);
+      if (uStock == 35 || uFrameStyle == 8) dofBlur += smoothstep(0.18, 0.54, distSq) * 0.004;
+
+      float caBase = uWideOptic ? (0.009 * uWideInt) : (uFisheye ? (0.022 * uFisheyeInt) : 0.0018);
+      vec2 caShift = centerOff * distSq * caBase * (0.4 + uHalation);
+      float effDrag = uIsLive ? uDrag * 0.42 : uDrag;
+
+      vec3 baseCol;
+      baseCol.r = sampleOptics(uv + caShift, uMotionVec, effDrag, dofBlur).r;
+      baseCol.g = sampleOptics(uv, uMotionVec, effDrag, dofBlur).g;
+      baseCol.b = sampleOptics(uv - caShift, uMotionVec, effDrag, dofBlur).b;
+
+      if (uPrism) {
+        float clearR = 0.16;
+        float eMask = smoothstep(clearR, clearR + 0.30, length(centerOff));
+        float pInt = clamp(uPrismInt * (0.55 + uOpticInt * 0.75), 0.0, 1.35);
+        vec2 dir = (length(uMotionVec) > 0.05) ? normalize(uMotionVec) : normalize(centerOff + vec2(0.001, 0.002));
+        vec2 ortho = vec2(-dir.y, dir.x);
+        if (uPrismMode == 0) {
+          vec3 g1 = texture(uSourceTex, clamp(uv - dir * (0.14 * pInt), 0.001, 0.999)).rgb;
+          vec3 g2 = texture(uSourceTex, clamp(uv + ortho * (0.10 * pInt), 0.001, 0.999)).rgb;
+          vec3 g3 = texture(uSourceTex, clamp(uv - ortho * (0.09 * pInt) + dir * 0.05, 0.001, 0.999)).rgb;
+          vec3 facets = mix(baseCol, (g1 * 0.5 + g2 * 0.3 + g3 * 0.2), 0.65);
+          baseCol = mix(baseCol, max(facets, g1 * 0.85), eMask * pInt * 0.82);
+        } else {
+          vec2 kUv = abs(fract(uv * 1.5) - 0.5) * 1.6;
+          vec3 gK = texture(uSourceTex, clamp(mix(uv, kUv, 0.45 * pInt), 0.001, 0.999)).rgb;
+          baseCol = mix(baseCol, gK, eMask * pInt * 0.78);
+        }
+        vec3 spec = prismSpectrum(fract(dot(centerOff, vec2(1.7, 1.1)) + 0.35));
+        baseCol += spec * eMask * pInt * 0.36;
+      }
+      if (uMultiPrism) {
+        float baseAng = uMultiAngle * 6.283185 + (uMultiAutoSpin ? uTime * 0.48 : 0.0);
+        float rad = 0.06 + uMultiSpread * 0.16;
+        vec2 aspFix = vec2(uRes.y / max(uRes.x, 1.0), 1.0);
+        vec3 accM = baseCol * 0.75;
+        float wSum = 0.75;
+        int nFac = uMultiFacets;
+        for (int mi = 0; mi < 6; mi++) {
+          if (mi >= nFac) break;
+          float ang = baseAng + float(mi) * (6.283185 / float(nFac));
+          vec2 off = vec2(cos(ang), sin(ang)) * rad * aspFix;
+          vec3 cloneCol = texture(uSourceTex, clamp(uv + off, 0.002, 0.998)).rgb;
+          float w = 0.58;
+          accM += cloneCol * w;
+          wSum += w;
+        }
+        vec3 multiRes = accM / wSum;
+        multiRes = mix(multiRes, max(baseCol, multiRes), 0.35);
+        baseCol = mix(baseCol, multiRes, 0.88);
+      }
+      if (uPetzval) {
+        vec2 pRel = winUv - (uFocusActive ? uFocusPoint : vec2(0.5));
+        float rLen = length(pRel);
+        float sw = smoothstep(uPetzvalCenter, min(0.85, uPetzvalCenter + 0.48), rLen);
+        vec2 tang = vec2(-pRel.y, pRel.x) * (0.068 * sw * uPetzvalInt);
+        vec2 rad = normalize(pRel + vec2(0.0001)) * (0.016 * sw * uPetzvalInt);
+        vec3 accP = baseCol;
+        for (int pi = 1; pi <= 4; pi++) {
+          float f = float(pi) / 4.0;
+          accP += texture(uSourceTex, clamp(uv + tang * f + rad * (f * 0.35), 0.001, 0.999)).rgb;
+          accP += texture(uSourceTex, clamp(uv - tang * f - rad * (f * 0.35), 0.001, 0.999)).rgb;
+        }
+        baseCol = mix(baseCol, accP / 9.0, clamp(sw * (0.65 + uPetzvalInt * 0.35), 0.0, 1.0));
+      }
+      if (uDiopter) {
+        float axis = (uDiopterDir == 0) ? (centerOff.x * 0.90 + centerOff.y * 0.25) : (centerOff.y * 0.90 + centerOff.x * 0.25);
+        float farM = smoothstep(-0.05, 0.07, axis);
+        vec3 nearC = texture(uSourceTex, clamp((uv - 0.5) * 0.90 + 0.5, 0.001, 0.999)).rgb;
+        vec3 farB = sampleOptics(uv, vec2(0.7, 0.3), 0.35 * uDiopterInt, 0.020 * uDiopterInt);
+        baseCol = mix(nearC, farB, farM);
+      }
+      if (uDoubleExp) {
+        vec3 expA = texture(uDoubleTex, winUv).rgb;
+        baseCol = mix(baseCol, 1.0 - (1.0 - baseCol) * (1.0 - expA), 0.55);
+      }
+
+      baseCol = applyExposureEV(baseCol, uEvBias + stripEv);
+      if (uProMist) {
+        vec3 mist = computeHalation(uv, 6.0 + uProMistInt * 6.0);
+        baseCol = mix(baseCol, baseCol + mist * (0.85 * uProMistInt), 0.45 + 0.35 * uProMistInt) * (1.0 - 0.05 * uProMistInt) + vec3(0.022 * uProMistInt);
+      }
+      if (uAnamorphic) {
+        vec3 streak = vec3(0.0);
+        float aInt = clamp(uAnaInt * (0.6 + uOpticInt * 0.7), 0.0, 1.4);
+        for (int ai = -6; ai <= 6; ai++) {
+          vec3 sp = texture(uSourceTex, clamp(uv + vec2(float(ai) * 0.032, 0.0), 0.001, 0.999)).rgb;
+          float hi = smoothstep(0.45, 0.86, dot(sp, vec3(0.299, 0.587, 0.114)));
+          streak += sp * hi * exp(-abs(float(ai)) * 0.26);
+        }
+        vec3 flareCol = (uAnaColor == 0) ? vec3(0.28, 0.70, 1.55) : vec3(1.50, 0.92, 0.34);
+        baseCol += streak * flareCol * (0.24 * aInt);
+      }
+
+      vec3 bloom = computeHalation(uv, 2.0 + uHalation * 8.0);
+      float skinMask = computeSkinMask(baseCol) * uSkinGuard;
+      graded = baseCol;
+
+      if (uStock == 0) {
+        vec3 c = filmCurve(graded, 0.020, 0.24, 0.42);
+        graded = gradeSplit(c, vec3(0.030, 0.026, 0.024), vec3(1.04, 1.01, 0.94), vec3(1.05, 1.00, 0.91), 0.94, 0.32, 0.56);
+        graded += bloom * vec3(1.16, 0.88, 0.60) * uHalation * 0.52;
+      } else if (uStock == 1) {
+        vec3 c = filmCurve(graded, 0.008, 0.44, 0.34);
+        vec3 bg = gradeSplit(c, vec3(0.015, 0.028, 0.042), vec3(1.02, 1.00, 0.98), vec3(1.06, 0.99, 0.88), 1.08, 0.28, 0.55);
+        graded = mix(bg, c * vec3(1.16, 0.98, 0.82), smoothstep(0.06, 0.30, baseCol.r - baseCol.b) * 0.62);
+        graded += bloom * vec3(1.12, 0.94, 0.76) * uHalation * 0.44;
+      } else if (uStock == 2) {
+        vec3 c = filmCurve(graded, 0.012, 0.36, 0.44);
+        graded = gradeSplit(c, vec3(0.014, 0.048, 0.088), vec3(0.90, 1.00, 1.12), vec3(0.96, 1.02, 1.08), 0.96, 0.34, 0.58);
+        graded += bloom * vec3(1.68, 0.26, 0.12) * (0.40 + uHalation * 1.15);
+      } else if (uStock == 3) {
+        float m = dot(graded, vec3(0.28, 0.58, 0.14));
+        graded = filmCurve(vec3(m), 0.020, 0.32, 0.38) * vec3(1.01, 1.00, 0.975) + vec3(dot(bloom, vec3(0.333))) * uHalation * 0.5;
+      } else if (uStock == 4) {
+        vec3 c = filmCurve(graded, 0.018, 0.28, 0.38);
+        graded = gradeSplit(c, vec3(0.022, 0.048, 0.038), vec3(0.96, 1.04, 0.98), vec3(1.01, 1.02, 0.97), 1.04, 0.30, 0.58);
+        graded += bloom * vec3(1.04, 1.12, 0.96) * uHalation * 0.54;
+      } else if (uStock == 5) {
+        vec3 d = mix(graded, graded * 0.92 + bloom * 0.34, 0.26 + uHalation * 0.24);
+        vec3 c = filmCurve(d, 0.052 + uFade * 0.04, 0.16, 0.48);
+        graded = gradeSplit(c, vec3(0.068, 0.064, 0.046), vec3(1.02, 0.98, 0.86), vec3(1.06, 1.00, 0.84), 0.86, 0.36, 0.55);
+      } else if (uStock == 6) {
+        float m = dot(graded, vec3(0.35, 0.52, 0.13));
+        float p = pow(max(clamp((m - 0.04) / 0.90, 0.0, 1.0), 0.0001), 1.16);
+        p = p * p * (3.0 - 2.0 * p);
+        graded = vec3(p) + vec3(dot(bloom, vec3(0.333))) * uHalation * 0.62;
+      } else if (uStock == 7) {
+        vec3 c = filmCurve(graded, 0.006, 0.42, 0.32);
+        graded = gradeSplit(c, vec3(0.012, 0.032, 0.075), vec3(0.95, 1.01, 1.10), vec3(1.00, 1.02, 1.06), 1.10, 0.26, 0.58);
+        graded += bloom * vec3(0.86, 1.04, 1.24) * uHalation * 0.56;
+      } else if (uStock == 8) {
+        float radial = length(centerOff * vec2(1.0, uRes.y / max(uRes.x, 1.0)));
+        float fall = 1.0 - smoothstep(0.12, 0.85, radial);
+        vec3 c = filmCurve(graded * (0.76 + fall * 0.58), 0.015, 0.34, 0.40);
+        graded = gradeSplit(c, vec3(0.032, 0.018, 0.028), vec3(1.08, 0.98, 0.96), vec3(1.06, 0.98, 0.92), 1.12, 0.30, 0.56);
+        graded += bloom * vec3(1.15, 0.86, 0.92) * uHalation * 0.72;
+      } else if (uStock == 9) {
+        float l = dot(graded, vec3(0.299, 0.587, 0.114));
+        vec3 duo = mix(vec3(0.03, 0.05, 0.05), vec3(0.04, 0.58, 0.62), smoothstep(0.12, 0.50, l));
+        duo = mix(duo, vec3(0.96, 0.84, 0.16), smoothstep(0.48, 0.82, l));
+        float mf = min(uRes.x, uRes.y) * 0.34;
+        graded = duo * (0.93 + 0.07 * sin(winUv.x * mf) * sin(winUv.y * mf));
+      } else if (uStock == 10) {
+        float l = dot(graded, vec3(0.299, 0.587, 0.114));
+        vec3 cy = mix(vec3(0.045, 0.14, 0.26), vec3(0.12, 0.34, 0.52), smoothstep(0.08, 0.48, l));
+        graded = mix(cy, vec3(0.95, 0.92, 0.82), smoothstep(0.44, 0.88, l)) * (0.95 + 0.05 * (valueNoise(winUv * 120.0 + uSeed) - 0.5));
+      } else if (uStock == 11) {
+        float l = dot(graded, vec3(0.299, 0.587, 0.114));
+        float df = min(uRes.x, uRes.y) * 0.24;
+        vec2 rUv = vec2(winUv.x * 0.7071 - winUv.y * 0.7071, winUv.x * 0.7071 + winUv.y * 0.7071);
+        float ht = 0.5 + 0.5 * sin(rUv.x * df) * cos(rUv.y * df);
+        vec3 pc = mix(vec3(0.05, 0.05, 0.06), graded * vec3(1.10, 0.98, 0.88), smoothstep(ht * 0.52, ht * 0.52 + 0.34, l));
+        graded = mix(pc, vec3(0.93, 0.89, 0.80), smoothstep(0.80, 0.96, l) * 0.58);
+      } else if (uStock == 12) {
+        float l = dot(graded, vec3(0.30, 0.58, 0.12));
+        graded = mix(vec3(0.072, 0.048, 0.068), vec3(0.97, 0.95, 0.90), smoothstep(0.06, 0.90, l));
+        graded += vec3(dot(bloom, vec3(0.333))) * uHalation * 0.50;
+      } else if (uStock == 13) {
+        float l = dot(graded, vec3(0.299, 0.587, 0.114));
+        graded = vec3(
+          pow(max(clamp(l * 1.24 + graded.r * 0.25, 0.0, 1.0), 0.0001), 0.78),
+          pow(max(clamp(l * 0.84 + graded.g * 0.16, 0.0, 1.0), 0.0001), 1.08),
+          pow(max(clamp(l * 0.26 + graded.b * 0.10, 0.0, 1.0), 0.0001), 1.45)
+        ) + bloom * vec3(1.45, 0.68, 0.16) * uHalation * 0.88;
+      } else if (uStock == 14) {
+        vec3 c = filmCurve(graded, 0.018, 0.36, 0.46);
+        vec3 hk = gradeSplit(c, vec3(0.018, 0.105, 0.072), vec3(0.80, 1.12, 0.88), vec3(1.06, 1.02, 0.82), 1.04, 0.38, 0.58);
+        graded = mix(hk, c * vec3(1.18, 0.82, 0.76), smoothstep(0.12, 0.38, baseCol.r - max(baseCol.g, baseCol.b)) * 0.65) + bloom * vec3(0.72, 1.32, 0.78) * uHalation * 0.85;
+      } else if (uStock == 15) {
+        vec3 c = filmCurve(graded, 0.015, 0.42, 0.52);
+        vec3 ag = gradeSplit(c, vec3(0.018, 0.088, 0.052), vec3(0.98, 1.14, 0.68), vec3(1.08, 1.10, 0.74), 1.06, 0.36, 0.54);
+        graded = mix(ag, c * vec3(1.16, 0.84, 0.68), smoothstep(0.14, 0.40, baseCol.r - max(baseCol.g, baseCol.b)) * 0.62) + bloom * vec3(1.38, 1.35, 0.52) * (0.36 + uHalation * 0.95);
+      } else if (uStock == 16) {
+        vec3 c = filmCurve(graded, 0.012, 0.38, 0.44);
+        graded = gradeSplit(c, vec3(0.010, 0.075, 0.185), vec3(0.54, 1.04, 1.20), vec3(0.76, 1.12, 1.22), 1.02, 0.36, 0.58) + bloom * vec3(0.45, 1.22, 1.45) * uHalation * 0.92;
+      } else if (uStock == 17) {
+        vec3 c = filmCurve(graded, 0.008, 0.40, 0.36);
+        vec3 sl = gradeSplit(c, vec3(0.022, 0.032, 0.048), vec3(0.95, 0.99, 1.04), vec3(1.02, 1.00, 0.96), 0.92, 0.28, 0.58);
+        graded = mix(sl, c * vec3(1.16, 0.96, 0.84), smoothstep(0.06, 0.30, baseCol.r - baseCol.b) * 0.72) + bloom * vec3(1.05, 0.94, 0.82) * uHalation * 0.42;
+      } else if (uStock == 18) {
+        vec3 c = filmCurve(graded, 0.024, 0.34, 0.46);
+        vec3 em = gradeSplit(c, vec3(0.055, 0.050, 0.036), vec3(1.00, 1.02, 0.90), vec3(1.06, 1.02, 0.88), 1.00, 0.32, 0.56);
+        em = mix(em, c * vec3(1.16, 0.88, 0.78), smoothstep(0.12, 0.38, baseCol.r - max(baseCol.g, baseCol.b)) * 0.70);
+        em = mix(em, c * vec3(1.10, 1.04, 0.76), smoothstep(0.14, 0.42, min(baseCol.r, baseCol.g) - baseCol.b) * 0.52);
+        graded = em + bloom * vec3(1.12, 1.04, 0.84) * uHalation * 0.56;
+      } else if (uStock == 19) {
+        vec2 ts = vec2(2.4 / max(uRes.x, 1.0), 0.0);
+        vec3 sig = vec3(mix(graded.r, texture(uSourceTex, clamp(uv - ts, 0.001, 0.999)).r, 0.48), graded.g, mix(graded.b, texture(uSourceTex, clamp(uv + ts * 1.4, 0.001, 0.999)).b, 0.48));
+        vec3 c = filmCurve(sig, 0.042, 0.24, 0.52);
+        graded = gradeSplit(c, vec3(0.088, 0.074, 0.054), vec3(1.04, 1.00, 0.88), vec3(1.04, 1.00, 0.88), 0.86, 0.34, 0.58) * (0.975 + 0.025 * sin(winUv.y * 240.0 * 6.28318));
+      } else if (uStock == 20) {
+        vec3 hz = mix(graded, bloom * 1.08 + graded * 0.68, 0.18 + uHalation * 0.22);
+        vec3 c = filmCurve(hz, 0.064, 0.18, 0.44);
+        vec3 ag = gradeSplit(c, vec3(0.092, 0.102, 0.084), vec3(0.98, 1.01, 0.90), vec3(1.05, 1.02, 0.90), 0.88, 0.36, 0.54);
+        graded = ag + vec3(0.95, 0.96, 0.84) * (1.0 - smoothstep(0.10, 0.95, length(winUv - vec2(0.28, 0.78)))) * (0.06 + uFade * 0.10);
+      } else if (uStock == 21) {
+        vec3 c = filmCurve(graded, 0.016, 0.38, 0.44);
+        vec3 sh = gradeSplit(c, vec3(0.022, 0.072, 0.048), vec3(1.10, 0.98, 0.78), vec3(1.12, 1.00, 0.80), 1.06, 0.34, 0.56);
+        graded = mix(sh, c * vec3(1.22, 0.84, 0.72), smoothstep(0.10, 0.36, baseCol.r - max(baseCol.g, baseCol.b)) * 0.70) + bloom * vec3(1.32, 0.96, 0.54) * uHalation * 0.76;
+      } else if (uStock >= 22 && 27 >= uStock) {
+        vec2 px = 1.0 / max(uRes, vec2(1.0));
+        float lineJitter = (valueNoise(vec2(floor(winUv.y * 280.0) * 0.26, uTime * 4.6 + uSeed)) - 0.5);
+        float hDrift = lineJitter * 0.0022 * (0.45 + uDrag);
+        vec2 tUv = clamp(uv + vec2(hDrift, 0.0), 0.001, 0.999);
+
+        // MiniDV (23): rare rectangular DV error-concealment dropout blocks
+        if (uStock == 23) {
+          float dvPulse = step(0.92, valueNoise(vec2(floor(uTime * 3.5), uSeed * 1.7)));
+          if (dvPulse > 0.5) {
+            vec2 blk = floor(winUv * vec2(22.0, 30.0));
+            float hit = step(0.965, hash12(blk + floor(uTime * 7.0)));
+            tUv = mix(tUv, clamp(tUv + vec2((hash12(blk + 3.1) - 0.5) * 0.032, 0.0), 0.001, 0.999), hit);
+          }
+        }
+
+        // Sharp luma sample + optional SD edge ringing on camcorders (23 MiniDV, 24 Video8)
+        vec3 cc = applyExposureEV(texture(uSourceTex, tUv).rgb, uEvBias + stripEv);
+        float yL = dot(applyExposureEV(texture(uSourceTex, clamp(tUv - vec2(px.x * 2.0, 0.0), 0.001, 0.999)).rgb, uEvBias + stripEv), vec3(0.299, 0.587, 0.114));
+        float yR = dot(applyExposureEV(texture(uSourceTex, clamp(tUv + vec2(px.x * 2.0, 0.0), 0.001, 0.999)).rgb, uEvBias + stripEv), vec3(0.299, 0.587, 0.114));
+        float yV = dot(cc, vec3(0.299, 0.587, 0.114));
+        if (uStock == 23 || uStock == 24) {
+          // Classic early-2000s camcorder in-camera unsharp halo ringing
+          float ring = (yV - (yL + yR) * 0.5) * 0.55;
+          yV = clamp(yV + ring, 0.0, 1.0);
+        }
+
+        // Asymmetric YIQ chroma subsampling (~0.6 MHz VHS chroma shifted right & drooped 1.5 lines down)
+        vec2 iq = vec2(0.0);
+        float cDrop = (uStock == 23) ? 0.8 : 1.6;
+        float cSpread = (uStock == 23) ? 2.2 : 4.2;
+        for (int yc = 0; yc < 5; yc++) {
+          float offX = (float(yc) - 1.0) * px.x * cSpread;
+          vec3 sCol = applyExposureEV(texture(uSourceTex, clamp(tUv + vec2(offX, px.y * cDrop), 0.001, 0.999)).rgb, uEvBias + stripEv);
+          iq += rgb2yiq(sCol).yz;
+        }
+        iq *= 0.2;
+
+        // Subtle composite cross-color rainbow / dot crawl on high-frequency edges (VHS stocks)
+        if (uStock == 22 || uStock == 24 || uStock == 25 || uStock == 27) {
+          float edgeHF = abs(yR - yL);
+          float phase = winUv.x * uRes.x * 0.65 + winUv.y * uRes.y * 0.5 + uTime * 18.0;
+          iq += vec2(sin(phase), cos(phase)) * smoothstep(0.09, 0.34, edgeHF) * 0.065;
+        }
+        vec3 vhs = yiq2rgb(vec3(yV, iq.x, iq.y));
+
+        // Vertical CCD charge smear strictly from bright light sources (23, 24, 26, 27)
+        vec3 ccdSmear = vec3(0.0);
+        if (uStock == 23 || uStock == 24 || uStock == 26 || uStock == 27) {
+          for (int k = 1; k <= 7; k++) {
+            float dy = float(k) * px.y * 14.0;
+            vec3 sU = applyExposureEV(texture(uSourceTex, clamp(tUv + vec2(0.0, dy), 0.001, 0.999)).rgb, uEvBias + stripEv);
+            vec3 sD = applyExposureEV(texture(uSourceTex, clamp(tUv - vec2(0.0, dy), 0.001, 0.999)).rgb, uEvBias + stripEv);
+            float w = exp(-float(k) * 0.38) * 0.075;
+            ccdSmear += sU * smoothstep(0.84, 0.99, dot(sU, vec3(0.299, 0.587, 0.114))) * w;
+            ccdSmear += sD * smoothstep(0.84, 0.99, dot(sD, vec3(0.299, 0.587, 0.114))) * w;
+          }
+          ccdSmear *= vec3(0.95, 0.97, 1.08);
+        }
+
+        if (uStock == 22) graded = gradeSplit(vhs, vec3(0.075, 0.052, 0.042), vec3(1.10, 0.96, 0.80), vec3(1.08, 0.98, 0.84), 0.94, 0.32, 0.58) + bloom * vec3(1.35, 0.88, 0.28) * uHalation * 0.6;
+        else if (uStock == 23) graded = gradeSplit(vhs, vec3(0.02, 0.02, 0.04), vec3(1.04, 0.98, 1.12), vec3(1.06, 0.98, 1.08), 1.04, 0.28, 0.60) + ccdSmear;
+        else if (uStock == 24) graded = gradeSplit(filmCurve(vhs, 0.024, 0.28, 0.50), vec3(0.04, 0.015, 0.035), vec3(1.10, 0.94, 1.04), vec3(1.08, 0.96, 1.02), 0.95, 0.34, 0.56) + ccdSmear * 0.85;
+        else if (uStock == 25) {
+          float lc = dot(vhs, vec3(0.299, 0.587, 0.114));
+          graded = mix(vec3(0.03, 0.01, 0.015), vec3(0.96, 0.12, 0.22), smoothstep(0.16, 0.78, lc));
+        } else if (uStock == 26) graded = gradeSplit(vhs, vec3(0.02, 0.05, 0.11), vec3(0.76, 0.94, 1.20), vec3(0.84, 1.00, 1.16), 0.92, 0.34, 0.58) + ccdSmear * 1.15;
+        else {
+          vec3 hs = vec3(0.0);
+          for (int s = 1; s <= 6; s++) {
+            vec3 sp = applyExposureEV(texture(uSourceTex, clamp(tUv - vec2(float(s) * px.x * 5.0, 0.0), 0.001, 0.999)).rgb, uEvBias);
+            hs += sp * smoothstep(0.74, 0.98, dot(sp, vec3(0.299, 0.587, 0.114))) * (0.20 * exp(-float(s) * 0.34));
+          }
+          graded = vhs * vec3(1.06, 0.98, 0.92) + hs + ccdSmear + bloom * vec3(1.28, 1.12, 0.94) * uHalation * 0.75;
+        }
+      } else if (uStock == 28) {
+        vec3 c = filmCurve(graded, 0.014, 0.36, 0.42);
+        vec3 st = gradeSplit(c, vec3(0.018, 0.048, 0.046), vec3(0.88, 1.00, 0.97), vec3(0.95, 1.00, 0.98), 0.72, 0.34, 0.60);
+        graded = mix(st, c * vec3(1.14, 0.74, 0.72), smoothstep(0.08, 0.35, baseCol.r - max(baseCol.g, baseCol.b)) * 0.72);
+      } else if (uStock == 29) {
+        vec3 c = filmCurve(graded, 0.045, 0.28, 0.36);
+        graded = gradeSplit(c, vec3(0.072, 0.062, 0.036), vec3(1.10, 1.02, 0.78), vec3(1.08, 1.02, 0.82), 0.88, 0.36, 0.56);
+      } else if (uStock == 30) {
+        vec3 c = filmCurve(graded, 0.010, 0.40, 0.44);
+        vec3 cs = gradeSplit(c, vec3(0.025, 0.020, 0.048), vec3(0.94, 0.94, 1.06), vec3(0.98, 0.96, 1.04), 0.82, 0.32, 0.58);
+        graded = mix(cs, c * vec3(1.16, 0.80, 0.88), smoothstep(0.07, 0.30, baseCol.r - baseCol.g) * 0.64);
+      } else if (uStock == 31) {
+        vec3 c = filmCurve(graded, 0.018, 0.36, 0.40);
+        graded = gradeSplit(c, vec3(0.038, 0.040, 0.018), vec3(1.06, 1.08, 0.72), vec3(1.10, 1.06, 0.74), 0.92, 0.34, 0.56) + bloom * vec3(1.24, 1.20, 0.72) * uHalation * 0.72;
+      } else if (uStock == 32) {
+        float y = dot(graded, vec3(0.299, 0.587, 0.114));
+        float yn = pow(max(clamp(y * 1.48 + skinMask * 0.18, 0.0, 1.0), 0.0001), 0.56);
+        float st = (hash12(floor(winUv * uRes * 0.58) + uSeed) - 0.5) * 0.68 + (valueNoise(winUv * uRes * 0.24 + uSeed) - 0.5) * 0.32;
+        graded = mix(vec3(0.025, 0.025, 0.028), vec3(0.975, 0.975, 0.968), smoothstep(0.44, 0.56, smoothstep(0.08, 0.90, yn) + st * (0.24 + uGrain * 0.42)));
+      } else if (uStock == 33) {
+        float gw = mix(196.0, 92.0, uGrain);
+        vec2 gRes = vec2(gw, max(24.0, floor(gw * uRes.y / max(uRes.x, 1.0))));
+        vec2 cell = floor(winUv * gRes);
+        vec3 lc = applyExposureEV(texture(uSourceTex, clamp(mapAspectUv((cell + 0.5) / gRes, stripIdx), 0.001, 0.999)).rgb, uEvBias + stripEv);
+        float yL = pow(max(clamp(dot(lc, vec3(0.299, 0.587, 0.114)) * 1.50 + computeSkinMask(lc) * uSkinGuard * 0.18, 0.0, 1.0), 0.0001), 0.55);
+        vec2 fc = fract(winUv * gRes);
+        float gap = smoothstep(0.0, 0.14, fc.x) * smoothstep(0.0, 0.14, fc.y);
+        graded = mix(vec3(0.082, 0.102, 0.075), vec3(0.425, 0.505, 0.278), step(bayer4x4(cell), yL)) * mix(0.90, 1.0, gap);
+      } else if (uStock == 34) {
+        float y = dot(graded, vec3(0.299, 0.587, 0.114));
+        float yn = pow(max(clamp(y * 1.52 + skinMask * 0.18, 0.0, 1.0), 0.0001), 0.55);
+        float st = (hash12(floor(winUv * uRes * 0.52) + uSeed) - 0.5) * 0.64 + (valueNoise(winUv * uRes * 0.20 + uSeed) - 0.5) * 0.36;
+        float v = smoothstep(0.06, 0.92, yn) + st * (0.22 + uGrain * 0.40);
+        graded = mix(vec3(0.025, 0.028, 0.036), vec3(0.135, 0.345, 0.805), smoothstep(0.18, 0.34, v));
+        graded = mix(graded, vec3(0.960, 0.928, 0.575), smoothstep(0.54, 0.68, v));
+      } else if (uStock == 35) {
+        vec3 c = filmCurve(graded, 0.032, 0.32, 0.44);
+        graded = gradeSplit(c, vec3(0.068, 0.052, 0.034), vec3(1.10, 1.00, 0.80), vec3(1.12, 1.02, 0.82), 0.94, 0.34, 0.58);
+        graded *= clamp(1.10 - distSq * 0.68, 0.72, 1.10);
+        graded += bloom * vec3(1.42, 1.04, 0.48) * (0.28 + uHalation * 0.78);
+        if (hash12(floor(winUv * 88.0) + uSeed) > 0.9974) graded = mix(graded, vec3(0.07, 0.05, 0.04), 0.48);
+      }
+
+      if (skinMask > 0.01 && uStock != 3 && uStock != 6 && uStock != 10 && uStock != 12 && (32 > uStock || uStock == 35)) {
+        float bL = dot(baseCol, vec3(0.299, 0.587, 0.114));
+        float gL = dot(graded, vec3(0.299, 0.587, 0.114));
+        vec3 pSkin = baseCol * clamp((gL + 0.04) / (bL + 0.04), 0.74, 1.30);
+        pSkin *= uDesiSkin ? mix(vec3(1.04, 1.01, 0.93), vec3(1.07, 0.99, 0.88), 1.0 - smoothstep(0.18, 0.62, bL)) : vec3(1.03, 1.00, 0.96);
+        graded = mix(graded, pSkin, skinMask * 0.72);
+      }
+
+      graded = mix(baseCol, graded, uStockMix);
+
+      if (uStock != 5 && uStock != 20 && (32 > uStock || uStock == 35)) {
+        float lift = uFade * 0.048;
+        graded = graded * (1.0 - lift * 0.6) + vec3(lift, lift * 0.96, lift * 0.94);
+      }
+
+      if (uGrain > 0.01 && (32 > uStock || uStock == 35)) {
+        vec2 gc = vUv * uRes + fract(uTime * 13.37 + uSeed) * 256.0;
+        float gLum = dot(graded, vec3(0.299, 0.587, 0.114));
+        // Real silver-halide grain peaks in lower-midtones and tightens in dense highlights
+        float gWeight = mix(0.65, 1.38, smoothstep(0.04, 0.36, gLum)) * mix(1.0, 0.42, smoothstep(0.58, 0.96, gLum));
+        float fLum = ((hash12(gc) * 0.62 + valueNoise(gc * 0.44) * 0.38) - 0.5) * uGrain * 0.25 * gWeight;
+        float fChr = (hash12(gc + vec2(37.2, 19.8)) - 0.5) * uGrain * 0.04 * gWeight;
+        graded += vec3(fLum + fChr, fLum, fLum - fChr * 0.7);
+      }
+
+      if (uLabChem == 1) {
+        float l = dot(graded, vec3(0.299, 0.587, 0.114));
+        graded = clamp((mix(graded, vec3(l * l * (3.0 - 2.0 * l)), 0.55) - 0.5) * 1.25 + 0.5, 0.0, 1.0);
+      } else if (uLabChem == 2) {
+        float l = dot(graded, vec3(0.299, 0.587, 0.114));
+        graded = clamp(mix(graded * vec3(0.76, 1.08, 1.18), graded * vec3(1.16, 1.12, 0.72), smoothstep(0.20, 0.80, l)), 0.0, 1.0);
+      }
+
+      if (uNightshot) {
+        float ir = clamp(pow(max(dot(graded, vec3(0.35, 0.55, 0.10)), 0.001), 0.72) * 1.38, 0.0, 1.0);
+        float ns = (hash12(winUv * uRes * 0.65 + fract(uTime * 19.7) * 80.0) - 0.5) * 0.11;
+        graded = vec3(0.18, 1.04, 0.42) * clamp(ir + ns, 0.0, 1.0) + vec3(0.45, 0.95, 0.55) * smoothstep(0.75, 0.98, ir) * 0.35;
+      }
+
+      if (uLightLeak) {
+        float ep = dot(winUv - 0.5, vec2(cos(uSeed), sin(uSeed))) + 0.5;
+        vec3 lc = mix(vec3(1.15, 0.24, 0.08), vec3(1.25, 0.68, 0.16), smoothstep(0.65, 1.0, ep));
+        graded = 1.0 - (1.0 - graded) * (1.0 - clamp(lc * smoothstep(0.42, 1.05, ep) * 0.58, 0.0, 0.92));
+      }
+
+      if (uTapeVfx) {
+        // Organic intermittent tape tracking wave & bottom head-switching noise
+        float burst = smoothstep(0.25, 0.9, sin(uTime * 1.15) * sin(uTime * 0.47 + 1.1));
+        float ty = fract(0.82 - uTime * 0.11 + sin(uTime * 0.9) * 0.05);
+        float tb = exp(-abs(winUv.y - ty) * 145.0) * (0.45 + 0.55 * burst);
+        float headSw = smoothstep(0.955, 0.998, winUv.y);
+        float hsNoise = (hash12(vec2(floor(winUv.y * 240.0), floor(uTime * 24.0))) - 0.5);
+        if (tb > 0.02 || headSw > 0.01) {
+          float dx = tb * 0.016 * sin(winUv.y * 380.0 + uTime * 34.0) + headSw * hsNoise * 0.045;
+          graded = mix(graded, texture(uSourceTex, clamp(uv + vec2(dx, 0.0), 0.001, 0.999)).rgb, clamp(tb * 0.82 + headSw * 0.72, 0.0, 0.92));
+          graded += vec3(headSw * hsNoise * 0.18);
+        }
+        // Subtle right-trailing YIQ chroma bleed across the frame
+        vec3 yiqC = rgb2yiq(graded);
+        vec3 yiqSh = rgb2yiq(texture(uSourceTex, clamp(uv - vec2(4.0 / max(uRes.x, 1.0), 0.0), 0.001, 0.999)).rgb);
+        graded = yiq2rgb(vec3(yiqC.x, mix(yiqC.y, yiqSh.y, 0.52), mix(yiqC.z, yiqSh.z, 0.52)));
+        graded *= (0.95 + 0.05 * sin(winUv.y * 260.0 * 3.14159));
+      }
+
+      if (uPixelArt) {
+        // Virtual arcade resolution grid (down to chunky ~72px wide for Atelier mode)
+        float aspP = uRes.x / max(uRes.y, 1.0);
+        float pxCount = (uPixMode == 3)
+          ? mix(210.0, 68.0, (uPixSize - 1.0) / 9.0)
+          : mix(360.0, 118.0, (uPixSize - 1.0) / 9.0);
+        vec2 grid = vec2(pxCount, max(48.0, pxCount / max(aspP, 0.4)));
+        vec2 cell = floor(winUv * grid);
+        vec2 pUv = (cell + 0.5) / grid;
+        vec2 sUv = mapAspectUv(clamp(pUv, 0.0, 1.0), stripIdx);
+        vec2 dCell = 1.0 / grid;
+        vec3 pCol = applyExposureEV(texture(uSourceTex, sUv).rgb, uEvBias + stripEv);
+        vec3 pR = applyExposureEV(texture(uSourceTex, mapAspectUv(clamp(pUv + vec2(dCell.x, 0.0), 0.0, 1.0), stripIdx)).rgb, uEvBias + stripEv);
+        vec3 pU = applyExposureEV(texture(uSourceTex, mapAspectUv(clamp(pUv + vec2(0.0, dCell.y), 0.0, 1.0), stripIdx)).rgb, uEvBias + stripEv);
+        vec3 pL = applyExposureEV(texture(uSourceTex, mapAspectUv(clamp(pUv - vec2(dCell.x, 0.0), 0.0, 1.0), stripIdx)).rgb, uEvBias + stripEv);
+        vec3 pD = applyExposureEV(texture(uSourceTex, mapAspectUv(clamp(pUv - vec2(0.0, dCell.y), 0.0, 1.0), stripIdx)).rgb, uEvBias + stripEv);
+
+        if (uPixMode == 3) {
+          // Gentle pre-quantization smoothing so flat areas (forehead, shirt) form clean blocks
+          vec3 avgCol = (pCol * 4.0 + pR + pU + pL + pD) / 8.0;
+          float lumC = dot(pCol, vec3(0.299, 0.587, 0.114));
+          float edgeRaw = abs(lumC - dot(pR, vec3(0.299, 0.587, 0.114)))
+                        + abs(lumC - dot(pU, vec3(0.299, 0.587, 0.114)))
+                        + abs(lumC - dot(pL, vec3(0.299, 0.587, 0.114)))
+                        + abs(lumC - dot(pD, vec3(0.299, 0.587, 0.114)));
+          // Keep sharp detail at strong edges, smooth flat patches
+          pCol = mix(avgCol, pCol, smoothstep(0.08, 0.28, edgeRaw));
+
+          // Subtle contrast & warmth lift before matching curated indexed palette
+          pCol = clamp((pCol - 0.5) * 1.16 + 0.52, 0.0, 1.0);
+          int pCount = int(clamp(uPixCols + 2.0, 3.0, 18.0));
+          float dAmt = (bayer4x4(cell) - 0.5) * (0.11 * uPixDither) * (1.25 - 0.35 * (float(pCount) / 18.0));
+          pCol = nearestAtelier(clamp(pCol + dAmt, 0.0, 1.0), pCount);
+
+          // Crisp 1-pixel dark maroon/indigo contour strictly on silhouette edges
+          if (uPixOut > 0.01) {
+            float inkEdge = step(mix(0.68, 0.24, uPixOut), edgeRaw);
+            pCol = mix(pCol, vec3(0.095, 0.055, 0.085), inkEdge * clamp(uPixOut * 1.15, 0.0, 1.0));
+          }
+          graded = clamp(pCol, 0.0, 1.0);
+        } else {
+          // Sprite-style ink outline via snapped 4-neighbor luma delta
+          if (uPixOut > 0.01) {
+            float lumC = dot(pCol, vec3(0.299, 0.587, 0.114));
+            float edge = abs(lumC - dot(pR, vec3(0.299, 0.587, 0.114)))
+                       + abs(lumC - dot(pU, vec3(0.299, 0.587, 0.114)))
+                       + abs(lumC - dot(pL, vec3(0.299, 0.587, 0.114)))
+                       + abs(lumC - dot(pD, vec3(0.299, 0.587, 0.114)));
+            float ink = smoothstep(0.22, 0.62, edge) * uPixOut;
+            vec3 inkCol = (uPixMode == 2) ? vec3(0.11, 0.05, 0.14) : vec3(0.04, 0.03, 0.08);
+            pCol = mix(pCol, inkCol, ink * 0.88);
+          }
+
+          // Console palette grading (0: Console 9-bit, 1: Arcade 12-bit, 2: Desert Sunset)
+          float pl = dot(pCol, vec3(0.299, 0.587, 0.114));
+          if (uPixMode == 0) {
+            pCol = mix(vec3(pl), pCol, 1.32);
+            pCol = (pCol - 0.5) * 1.18 + 0.5;
+            pCol = mix(vec3(0.02, 0.03, 0.08), pCol, smoothstep(0.0, 0.16, pl + 0.12));
+          } else if (uPixMode == 1) {
+            pCol = mix(vec3(pl), pCol, 1.48);
+            pCol = (pCol - 0.5) * 1.26 + 0.5;
+            pCol.b += (1.0 - pl) * 0.07;
+            pCol.r += pl * 0.05;
+          } else {
+            pCol = mix(vec3(pl), pCol, 1.38);
+            vec3 shad = vec3(0.09, 0.08, 0.24);
+            vec3 hi = vec3(1.12, 0.88, 0.52);
+            pCol = mix(pCol + shad * (1.0 - pl) * 0.45, pCol * hi, smoothstep(0.32, 0.92, pl));
+          }
+          pCol = clamp(pCol, 0.0, 1.0);
+
+          float dAmt = (bayer4x4(cell) - 0.5) * (uPixDither / max(uPixCols, 2.0)) * 1.15;
+          float lvls = max(uPixCols - 1.0, 1.0);
+          pCol = floor(clamp(pCol + dAmt, 0.0, 1.0) * lvls + 0.5) / lvls;
+
+          vec2 fCell = fract(winUv * grid);
+          float pxGrid = mix(1.0, 0.90 + 0.10 * (smoothstep(0.0, 0.12, fCell.x) * smoothstep(0.0, 0.12, fCell.y)), smoothstep(2.5, 6.0, uPixSize));
+          graded = clamp(pCol * pxGrid, 0.0, 1.0);
+        }
+      }
+      if (uCrtOn) {
+        // Subtle RGB beam misconvergence toward outer corners
+        float crtRad = dot(crtUv - 0.5, crtUv - 0.5);
+        vec2 convOff = vec2((0.0012 + crtRad * 0.008) * (0.4 + 0.6 * uCrtCurve), 0.0);
+        vec2 uvR = mapAspectUv(clamp(crtUv + convOff, 0.0, 1.0), stripIdx);
+        vec2 uvB = mapAspectUv(clamp(crtUv - convOff, 0.0, 1.0), stripIdx);
+        float cR = texture(uSourceTex, uvR).r;
+        float cB = texture(uSourceTex, uvB).b;
+        graded.r = mix(graded.r, cR, 0.34);
+        graded.b = mix(graded.b, cB, 0.34);
+
+        // Horizontal phosphor glow around bright highlights
+        vec2 pStep = vec2(1.6 / max(uRes.x, 1.0), 0.0);
+        vec3 hL = texture(uSourceTex, clamp(uv - pStep, 0.001, 0.999)).rgb;
+        vec3 hR = texture(uSourceTex, clamp(uv + pStep, 0.001, 0.999)).rgb;
+        vec3 hBlur = (hL + hR) * 0.5;
+        float hiCrt = smoothstep(0.55, 0.96, dot(hBlur, vec3(0.299, 0.587, 0.114)));
+        graded += hBlur * hiCrt * (0.16 + 0.18 * uCrtScan);
+
+        // Moiré-safe line density: keep scanlines >= 4 device pixels tall
+        float effLines = min(uCrtLines, max(48.0, uRes.y * 0.25));
+        float crtLuma = dot(graded, vec3(0.299, 0.587, 0.114));
+        // Gaussian scanline profile: bright scanlines physically widen to fill dark gaps
+        float ly = fract(crtUv.y * effLines) - 0.5;
+        float sigma = mix(0.21, 0.44, clamp(crtLuma, 0.0, 1.0));
+        float gauss = exp(-(ly * ly) / max(2.0 * sigma * sigma, 0.001));
+        float scan = mix(1.0, mix(1.0 - 0.64 * uCrtScan, 1.16, gauss), uCrtScan);
+        graded *= scan;
+
+        // 3 real CRT tube masks: 0 Aperture Grille, 1 Shadow Mask (staggered dots), 2 Slot Mask
+        if (uCrtMask < 3) {
+          float mFreq = effLines * 1.38;
+          float ph = fract(crtUv.x * mFreq);
+          float vMod = 1.0;
+          if (uCrtMask == 1) {
+            float row = floor(crtUv.y * effLines * 1.15);
+            ph = fract(crtUv.x * mFreq + mod(row, 2.0) * 0.5);
+            vMod = 0.72 + 0.28 * sin(crtUv.y * effLines * 1.15 * 6.28318);
+          } else if (uCrtMask == 2) {
+            float col = floor(crtUv.x * mFreq * 0.5);
+            vMod = 0.76 + 0.24 * smoothstep(0.08, 0.26, abs(fract(crtUv.y * effLines * 0.5 + mod(col, 2.0) * 0.5) - 0.5));
+          }
+          vec3 mask = vec3(
+            smoothstep(0.0, 0.22, ph) * (1.0 - smoothstep(0.22, 0.44, ph)),
+            smoothstep(0.30, 0.52, ph) * (1.0 - smoothstep(0.52, 0.74, ph)),
+            smoothstep(0.62, 0.84, ph) + (1.0 - smoothstep(0.0, 0.12, ph)) * 0.35
+          );
+          graded *= mix(vec3(1.0), (0.76 + 0.48 * mask) * vMod, uCrtScan * 0.78);
+        }
+
+        // Gentle rolling refresh hum bar + upper-left curved glass sheen
+        float hum = 0.97 + 0.03 * smoothstep(0.0, 0.18, sin(crtUv.y * 6.28318 - uTime * 1.4));
+        graded *= hum;
+        float glare = exp(-dot(crtUv - vec2(0.26, 0.24), crtUv - vec2(0.26, 0.24)) * 9.5) * 0.055 * (0.35 + 0.65 * uCrtCurve);
+        graded += vec3(glare * 0.92, glare * 0.98, glare * 1.05);
+
+        // Rounded CRT glass tube corners + soft inner bezel vignette
+        vec2 q = abs(crtUv - 0.5) - vec2(0.455 - 0.03 * uCrtCurve);
+        float roundDist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+        float cornerR = 0.045 + 0.03 * uCrtCurve;
+        float tubeMask = 1.0 - smoothstep(cornerR - 0.012, cornerR + 0.004, roundDist);
+        float edgeShade = 1.0 - smoothstep(cornerR - 0.08, cornerR, roundDist) * 0.38;
+        graded *= edgeShade * tubeMask;
+      }
+
+      if (32 > uStock || uStock == 35) {
+        graded *= clamp(1.0 - distSq * (uWideOptic ? (0.18 + 0.55 * uWideVig) : (0.24 + uFade * 0.14)), 0.45, 1.05);
+      }
+      if (uFisheye && uFisheyeVig > 0.01) {
+        float fAsp = uRes.x / max(uRes.y, 1.0);
+        vec2 fcCirc = (winUv - 0.5) * vec2(fAsp, 1.0);
+        float maxRC = 0.5 * min(fAsp, 1.0);
+        float diagRC = length(vec2(fAsp, 1.0) * 0.5) / max(maxRC, 0.001);
+        float rc = length(fcCirc) / max(maxRC, 0.001);
+        float edgeR = mix(diagRC + 0.16, 0.95, uFisheyeVig);
+        float feather = mix(0.035, 0.36, uFisheyeSoft);
+        // Natural cos^4 optical light falloff inside the barrel
+        float optFall = clamp(1.0 - pow(clamp(rc / max(edgeR, 0.1), 0.0, 1.25), 3.0) * (0.28 + 0.30 * uFisheyeSoft), 0.0, 1.0);
+        float circMask = 1.0 - smoothstep(edgeR - feather, edgeR + 0.02 + feather * 0.22, rc);
+        // Subtle inner-rim optical glass dispersion lip
+        float rimBand = smoothstep(edgeR - feather - 0.06, edgeR - feather * 0.35, rc) * circMask;
+        graded *= mix(1.0, 0.92, rimBand * 0.5);
+        graded.b += rimBand * 0.018 * (1.0 - uFisheyeSoft * 0.6);
+        graded *= optFall * circMask;
+      }
+
+      if (uWipeCompare) {
+        if (0.4985 > winUv.x) graded = raw;
+        else if (0.5015 > winUv.x) graded = vec3(0.98, 0.75, 0.18);
+      }
+    }
+
+    if (uFocusPeaking && !uBypassRaw) {
+      vec2 p = 1.4 / max(uRes, vec2(1.0));
+      float e = abs(dot(texture(uSourceTex, clamp(uv + vec2(p.x, 0.0), 0.001, 0.999)).rgb - texture(uSourceTex, clamp(uv - vec2(p.x, 0.0), 0.001, 0.999)).rgb, vec3(0.3,0.6,0.1)))
+              + abs(dot(texture(uSourceTex, clamp(uv + vec2(0.0, p.y), 0.001, 0.999)).rgb - texture(uSourceTex, clamp(uv - vec2(0.0, p.y), 0.001, 0.999)).rgb, vec3(0.3,0.6,0.1)));
+      graded = mix(graded, vec3(0.22, 0.98, 0.48), smoothstep(0.14, 0.36, e) * 0.75);
+    }
+
+    if (uFrameStyle > 0 || uDateOsd) {
+      vec4 fs = texture(uFrameTex, vUv);
+      graded = mix(graded, fs.rgb, fs.a);
+    }
+    fragColor = vec4(clamp(graded, 0.0, 1.0), 1.0);
+  }`;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error('Shader error:', gl.getShaderInfoLog(s));
+      gl.deleteShader(s);
+      return null;
+    }
+    return s;
+  }
+  function createProgram(vsSrc, fsSrc) {
+    const vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+    const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const p = gl.createProgram();
+    gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Link error:', gl.getProgramInfoLog(p));
+      return null;
+    }
+    return p;
+  }
+
+  const mainProg = createProgram(VERT_SRC, FRAG_SRC);
+  const tempProg = createProgram(VERT_SRC, TEMP_FRAG_SRC);
+  const uLocCache = {};
+  function uMain(name) { return uLocCache['m_' + name] || (uLocCache['m_' + name] = gl.getUniformLocation(mainProg, name)); }
+  function uTemp(name) { return uLocCache['t_' + name] || (uLocCache['t_' + name] = gl.getUniformLocation(tempProg, name)); }
+
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+  const posLoc = gl.getAttribLocation(mainProg, 'aPos');
+  gl.enableVertexAttribArray(posLoc);
+  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+  function makeTex() {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+    return t;
+  }
+  const sourceTex = makeTex(), doubleTex = makeTex(), frameTex = makeTex();
+  let ppFbos = [null, null], ppTexs = [null, null], ppW = 0, ppH = 0, ppIdx = 0, ppReady = false;
+
+  function ensurePP(w, h) {
+    if (ppW === w && ppH === h && ppFbos[0]) return;
+    ppW = w; ppH = h; ppReady = false;
+    for (let i = 0; i < 2; i++) {
+      if (ppFbos[i]) gl.deleteFramebuffer(ppFbos[i]);
+      if (ppTexs[i]) gl.deleteTexture(ppTexs[i]);
+      const t = makeTex();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      const f = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+      ppTexs[i] = t; ppFbos[i] = f;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  // Frame Overlay Generator
+  const frameCanvas = document.createElement('canvas');
+  const frameCtx = frameCanvas.getContext('2d');
+  let frameSig = '';
+  function updateFrameOverlay(w, h) {
+    const sig = [w, h, state.frameStyle, state.dateOsd, state.stock, state.seed].join('|');
+    if (sig === frameSig) return;
+    frameSig = sig;
+    frameCanvas.width = w; frameCanvas.height = h;
+    frameCtx.clearRect(0, 0, w, h);
+
+    if (state.frameStyle === 1) { // 35mm Sprocket
+      frameCtx.fillStyle = '#09090c';
+      const bar = Math.round(h * 0.075);
+      frameCtx.fillRect(0, 0, w, bar); frameCtx.fillRect(0, h - bar, w, bar);
+      frameCtx.fillStyle = '#1c1d22';
+      for (let x = 18; x < w - 18; x += Math.round(w / 14)) {
+        frameCtx.fillRect(x, Math.round(bar * 0.24), Math.round(bar * 0.42), Math.round(bar * 0.52));
+        frameCtx.fillRect(x, h - Math.round(bar * 0.76), Math.round(bar * 0.42), Math.round(bar * 0.52));
+      }
+      frameCtx.fillStyle = '#fbbf24';
+      frameCtx.font = '700 ' + Math.max(10, Math.round(bar * 0.30)) + 'px monospace';
+      frameCtx.fillText(STOCKS[state.stock].name + ' • 35MM', 14, h - Math.round(bar * 0.22));
+    } else if (state.frameStyle === 2) { // Polaroid 600
+      const side = Math.round(w * 0.06), top = Math.round(h * 0.06), bot = Math.round(h * 0.18);
+      frameCtx.fillStyle = '#f3efe6';
+      frameCtx.fillRect(0, 0, w, top); frameCtx.fillRect(0, h - bot, w, bot);
+      frameCtx.fillRect(0, 0, side, h); frameCtx.fillRect(w - side, 0, side, h);
+      frameCtx.strokeStyle = 'rgba(0,0,0,0.16)';
+      frameCtx.lineWidth = 2;
+      frameCtx.strokeRect(side, top, w - side * 2, h - top - bot);
+    } else if (state.frameStyle === 3) { // Super 8 Gate
+      const leftW = Math.round(w * 0.07), rightW = Math.round(w * 0.05), tb = Math.round(h * 0.04);
+      frameCtx.fillStyle = '#070709';
+      frameCtx.fillRect(0, 0, w, tb); frameCtx.fillRect(0, h - tb, w, tb);
+      frameCtx.fillRect(0, 0, leftW, h); frameCtx.fillRect(w - rightW, 0, rightW, h);
+      frameCtx.fillStyle = '#18181d';
+      const nw = Math.max(10, Math.round(leftW * 0.55)), nh = Math.max(18, Math.round(h * 0.09));
+      frameCtx.beginPath();
+      frameCtx.roundRect(Math.round((leftW - nw) * 0.5), Math.round((h - nh) * 0.5), nw, nh, 4);
+      frameCtx.fill();
+    } else if (state.frameStyle === 5) { // Triptych bars
+      frameCtx.fillStyle = '#09090b';
+      const gap = Math.max(6, Math.round(h * 0.015));
+      frameCtx.fillRect(0, Math.round(h / 3) - gap / 2, w, gap);
+      frameCtx.fillRect(0, Math.round(2 * h / 3) - gap / 2, w, gap);
+    } else if (state.frameStyle === 6) { // CRT TV Bezel
+      const pad = Math.round(Math.min(w, h) * 0.045);
+      const rad = Math.round(Math.min(w, h) * 0.075);
+      frameCtx.fillStyle = '#101217';
+      frameCtx.beginPath();
+      frameCtx.rect(0, 0, w, h);
+      frameCtx.roundRect(pad, pad, w - pad * 2, h - pad * 2, rad);
+      frameCtx.fill('evenodd');
+      frameCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+      frameCtx.lineWidth = 2;
+      frameCtx.beginPath();
+      frameCtx.roundRect(pad, pad, w - pad * 2, h - pad * 2, rad);
+      frameCtx.stroke();
+    } else if (state.frameStyle === 7) { // Half-frame divider
+      frameCtx.fillStyle = '#09090b';
+      frameCtx.fillRect(Math.round(w / 2) - 5, 0, 10, h);
+      frameCtx.fillStyle = '#fbbf24';
+      frameCtx.font = '700 ' + Math.max(10, Math.round(h * 0.022)) + 'px monospace';
+      frameCtx.fillText('24A', 14, h - 14);
+      frameCtx.fillText('25A', Math.round(w / 2) + 14, h - 14);
+    } else if (state.frameStyle === 8) { // Projector Room
+      const gx = Math.round(w * 0.06), gy = Math.round(h * 0.09), gw = Math.round(w * 0.88), gh = Math.round(h * 0.82);
+      frameCtx.fillStyle = '#080605';
+      frameCtx.fillRect(0, 0, w, gy); frameCtx.fillRect(0, gy + gh, w, h - (gy + gh));
+      frameCtx.fillRect(0, gy, gx, gh); frameCtx.fillRect(gx + gw, gy, w - (gx + gw), gh);
+      const rg = frameCtx.createRadialGradient(w * 0.5, h * 0.5, gw * 0.35, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+      rg.addColorStop(0, 'rgba(0,0,0,0)');
+      rg.addColorStop(1, 'rgba(8,6,5,0.88)');
+      frameCtx.fillStyle = rg;
+      frameCtx.fillRect(0, 0, w, h);
+    }
+
+    if (state.dateOsd) {
+      const d = new Date();
+      const str = "'" + String(d.getFullYear()).slice(2) + ' ' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getDate()).padStart(2, '0');
+      frameCtx.font = '700 ' + Math.max(14, Math.round(h * 0.032)) + 'px monospace';
+      frameCtx.fillStyle = '#ff7b29';
+      frameCtx.shadowColor = 'rgba(255,100,20,0.8)';
+      frameCtx.shadowBlur = 8;
+      frameCtx.fillText(str, w - frameCtx.measureText(str).width - Math.round(w * 0.07), h - Math.round(h * 0.08));
+      frameCtx.shadowBlur = 0;
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, frameTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frameCanvas);
+  }
+
+  // Live Camera Staging (Zero-AVPlayer: TrackProcessor -> ImageCapture -> Detached Video)
+  let liveCanvas = null, liveCtx = null, liveStreamCanvas = null, liveStreamCtx = null;
+  let liveDirty = false, lastVideoTime = -1, rvfcGen = 0, lastLiveUpload = 0, liveFrameReady = false, trackReader = null;
+  function ensureStreamCanvas(w, h) {
+    if (!liveStreamCanvas) {
+      liveStreamCanvas = document.createElement('canvas');
+      try { liveStreamCtx = liveStreamCanvas.getContext('2d', { alpha: false, colorSpace: 'srgb' }); }
+      catch (e) { liveStreamCtx = liveStreamCanvas.getContext('2d', { alpha: false }); }
+    }
+    const maxE = 1280;
+    const sc = Math.min(1, maxE / Math.max(w, h, 1));
+    const uw = Math.max(2, Math.round(w * sc)), uh = Math.max(2, Math.round(h * sc));
+    if (liveStreamCanvas.width !== uw || liveStreamCanvas.height !== uh) {
+      liveStreamCanvas.width = uw; liveStreamCanvas.height = uh;
+    }
+    return { uw: uw, uh: uh };
+  }
+  function armRvfc() {
+    liveDirty = true;
+    if (typeof cameraVideo.requestVideoFrameCallback === 'function') {
+      const g = ++rvfcGen;
+      const cb = function () {
+        if (rvfcGen !== g || state.mode !== 'live' || !state.mediaStream) return;
+        liveDirty = true;
+        cameraVideo.requestVideoFrameCallback(cb);
+      };
+      cameraVideo.requestVideoFrameCallback(cb);
+    }
+  }
+
+  function getActiveSource() {
+    if (state.mode === 'live' && liveFrameReady && liveStreamCanvas && liveStreamCanvas.width > 0) {
+      return { el: liveStreamCanvas, w: liveStreamCanvas.width, h: liveStreamCanvas.height, isLive: true, directCanvas: true };
+    }
+    if (state.mode === 'live' && cameraVideo.readyState >= 2 && cameraVideo.videoWidth > 0) {
+      return { el: cameraVideo, w: cameraVideo.videoWidth, h: cameraVideo.videoHeight, isLive: true, directCanvas: false };
+    }
+    if (state.mode === 'import' && state.importedImg) {
+      return { el: state.importedImg, w: state.importedImg.naturalWidth, h: state.importedImg.naturalHeight, isLive: false };
+    }
+    const dc = demoCanvases[state.demoScene] || demoCanvases[0];
+    return { el: dc, w: dc.width, h: dc.height, isLive: false };
+  }
+
+  function resizeViewport() {
+    const r = stageWrap.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return;
+    const effAr = ASPECTS[state.aspectKey] || (3 / 4);
+    let w = r.width - 12, h = w / effAr;
+    if (h > r.height - 12) { h = r.height - 12; w = h * effAr; }
+    canvasFrame.style.width = Math.round(w) + 'px';
+    canvasFrame.style.height = Math.round(h) + 'px';
+  }
+  window.addEventListener('resize', resizeViewport);
+  window.addEventListener('orientationchange', function () { setTimeout(resizeViewport, 120); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeViewport);
+  if (typeof ResizeObserver === 'function') {
+    try { new ResizeObserver(function () { resizeViewport(); }).observe(stageWrap); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state.mode === 'live' && state.mediaStream) {
+      liveDirty = true;
+      if (cameraVideo.paused && !liveFrameReady) { try { cameraVideo.play().catch(function () {}); } catch (e) {} }
+    }
+  });
+
+  function renderFrame(targetW, targetH, isExport) {
+    const src = getActiveSource();
+    if (!src || !src.el) return;
+    state.stepCounter = (state.stepCounter + 1) % 10000;
+    const hold = src.isLive && state.stepPrint && !isExport && (state.stepCounter % 5 !== 0);
+
+    if (src.isLive) $('camWarmupBanner').classList.add('hidden');
+    if (!hold) {
+      if (src.isLive && !src.directCanvas && cameraVideo.paused && state.mediaStream) { try { cameraVideo.play().catch(function () {}); } catch (e) {} }
+      const nowMs = performance.now();
+      const needUp = !src.isLive || isExport || liveDirty || (!src.directCanvas && cameraVideo.currentTime !== lastVideoTime) || (nowMs - lastLiveUpload > 32);
+      if (needUp) {
+        gl.bindTexture(gl.TEXTURE_2D, sourceTex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !src.isLive);
+        try {
+          if (src.isLive) {
+            if (src.directCanvas) {
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src.el);
+            } else {
+              if (!liveCanvas) {
+                liveCanvas = document.createElement('canvas');
+                try { liveCtx = liveCanvas.getContext('2d', { alpha: false, colorSpace: 'srgb' }); }
+                catch (e) { liveCtx = liveCanvas.getContext('2d', { alpha: false }); }
+              }
+              const maxE = isExport ? Math.max(src.w, src.h) : 1280;
+              const sc = Math.min(1, maxE / Math.max(src.w, src.h));
+              const uw = Math.max(2, Math.round(src.w * sc)), uh = Math.max(2, Math.round(src.h * sc));
+              if (liveCanvas.width !== uw || liveCanvas.height !== uh) { liveCanvas.width = uw; liveCanvas.height = uh; }
+              liveCtx.drawImage(src.el, 0, 0, uw, uh);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, liveCanvas);
+              lastVideoTime = cameraVideo.currentTime;
+            }
+            liveDirty = false; lastLiveUpload = nowMs;
+          } else {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src.el);
+          }
+        } catch (e) {}
+      }
+    }
+
+    if (state.frameStyle > 0 || state.dateOsd) updateFrameOverlay(targetW, targetH);
+
+    gl.bindVertexArray(vao);
+    let inTex = sourceTex;
+    const blend = state.bypassRaw ? 0 : (state.stepPrint ? Math.max(0.82, Math.pow(state.drag, 0.85) * 0.85) : Math.pow(state.drag, 0.85) * 0.85);
+    if (src.isLive && !isExport && blend > 0.005) {
+      ensurePP(src.w, src.h);
+      const next = 1 - ppIdx;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, ppFbos[next]);
+      gl.viewport(0, 0, src.w, src.h);
+      gl.useProgram(tempProg);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sourceTex); gl.uniform1i(uTemp('uCurrentTex'), 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ppTexs[ppIdx]); gl.uniform1i(uTemp('uPrevTex'), 1);
+      gl.uniform1f(uTemp('uBlend'), ppReady ? blend : 0.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      ppIdx = next; ppReady = true; inTex = ppTexs[ppIdx];
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (glCanvas.width !== targetW || glCanvas.height !== targetH) { glCanvas.width = targetW; glCanvas.height = targetH; }
+    gl.viewport(0, 0, targetW, targetH);
+    gl.useProgram(mainProg);
+
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, inTex); gl.uniform1i(uMain('uSourceTex'), 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, doubleTex); gl.uniform1i(uMain('uDoubleTex'), 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, frameTex); gl.uniform1i(uMain('uFrameTex'), 2);
+
+    gl.uniform2f(uMain('uRes'), targetW, targetH);
+    gl.uniform2f(uMain('uSrcRes'), src.w, src.h);
+    gl.uniform1f(uMain('uTime'), (performance.now() - state.startTime) * 0.001);
+    gl.uniform1f(uMain('uSeed'), state.seed);
+    gl.uniform1i(uMain('uIsLive'), src.isLive ? 1 : 0);
+    gl.uniform1i(uMain('uMirrorFront'), (src.isLive && state.facingMode === 'user') ? 1 : 0);
+    gl.uniform1i(uMain('uStock'), state.stock);
+    gl.uniform1i(uMain('uFrameStyle'), state.frameStyle);
+    gl.uniform1i(uMain('uDateOsd'), state.dateOsd ? 1 : 0);
+    gl.uniform1i(uMain('uBypassRaw'), state.bypassRaw ? 1 : 0);
+    gl.uniform1i(uMain('uWipeCompare'), state.wipeCompare ? 1 : 0);
+    gl.uniform1f(uMain('uZoom'), state.zoom);
+    gl.uniform2f(uMain('uPan'), state.pan.x, state.pan.y);
+    gl.uniform1f(uMain('uEvBias'), state.evBias);
+    gl.uniform1f(uMain('uHalation'), state.halation);
+    gl.uniform1f(uMain('uDrag'), state.drag);
+    gl.uniform1f(uMain('uGrain'), state.grain);
+    gl.uniform1f(uMain('uFade'), state.fade);
+    gl.uniform1f(uMain('uSkinGuard'), state.skinGuard);
+    gl.uniform1f(uMain('uStockMix'), state.stockMix);
+    gl.uniform1i(uMain('uDesiSkin'), state.desiSkin ? 1 : 0);
+    gl.uniform1i(uMain('uLabChem'), state.labChem);
+    gl.uniform1i(uMain('uNightshot'), state.nightshot ? 1 : 0);
+    gl.uniform1i(uMain('uLightLeak'), state.lightLeak ? 1 : 0);
+    gl.uniform1i(uMain('uTapeVfx'), state.tapeVfx ? 1 : 0);
+    gl.uniform1i(uMain('uCrtOn'), state.crtOn ? 1 : 0);
+    gl.uniform1i(uMain('uStepPrint'), state.stepPrint ? 1 : 0);
+    gl.uniform1i(uMain('uWideOptic'), state.wideOptic ? 1 : 0);
+    gl.uniform1i(uMain('uFisheye'), state.fisheye ? 1 : 0);
+    gl.uniform1i(uMain('uProMist'), state.proMist ? 1 : 0);
+    gl.uniform1i(uMain('uAnamorphic'), state.anamorphic ? 1 : 0);
+    gl.uniform1i(uMain('uPetzval'), state.petzval ? 1 : 0);
+    gl.uniform1i(uMain('uDiopter'), state.diopter ? 1 : 0);
+    gl.uniform1i(uMain('uPrism'), state.prism ? 1 : 0);
+    gl.uniform1f(uMain('uOpticInt'), state.opticInt);
+    gl.uniform1i(uMain('uFisheyeMode'), state.fisheyeMode);
+    gl.uniform1f(uMain('uFisheyeInt'), state.fisheyeInt);
+    gl.uniform1f(uMain('uFisheyeVig'), state.fisheyeVig);
+    gl.uniform1f(uMain('uFisheyeSoft'), state.fisheyeSoft);
+    gl.uniform1f(uMain('uWideInt'), state.wideInt);
+    gl.uniform1f(uMain('uWideVig'), state.wideVig);
+    gl.uniform1f(uMain('uProMistInt'), state.proMistInt);
+    gl.uniform1i(uMain('uAnaColor'), state.anaColor);
+    gl.uniform1f(uMain('uAnaInt'), state.anaInt);
+    gl.uniform1f(uMain('uPetzvalInt'), state.petzvalInt);
+    gl.uniform1f(uMain('uPetzvalCenter'), state.petzvalCenter);
+    gl.uniform1i(uMain('uDiopterDir'), state.diopterDir);
+    gl.uniform1f(uMain('uDiopterInt'), state.diopterInt);
+    gl.uniform1i(uMain('uPrismMode'), state.prismMode);
+    gl.uniform1f(uMain('uPrismInt'), state.prismInt);
+    gl.uniform1i(uMain('uMultiPrism'), state.multiPrism ? 1 : 0);
+    gl.uniform1i(uMain('uMultiFacets'), state.multiFacets);
+    gl.uniform1f(uMain('uMultiAngle'), state.multiAngle);
+    gl.uniform1f(uMain('uMultiSpread'), state.multiSpread);
+    gl.uniform1i(uMain('uMultiAutoSpin'), state.multiAutoSpin ? 1 : 0);
+    gl.uniform1f(uMain('uCrtLines'), state.crtLines);
+    gl.uniform1f(uMain('uCrtScan'), state.crtScan);
+    gl.uniform1f(uMain('uCrtCurve'), state.crtCurve);
+    gl.uniform1i(uMain('uCrtTriad'), state.crtTriad ? 1 : 0);
+    gl.uniform1i(uMain('uCrtMask'), state.crtMask);
+    gl.uniform1i(uMain('uPixelArt'), state.pixelArt ? 1 : 0);
+    gl.uniform1i(uMain('uPixMode'), state.pixMode);
+    gl.uniform1f(uMain('uPixSize'), state.pixSize);
+    gl.uniform1f(uMain('uPixCols'), state.pixCols);
+    gl.uniform1f(uMain('uPixDither'), state.pixDither);
+    gl.uniform1f(uMain('uPixOut'), state.pixOut);
+    gl.uniform2f(uMain('uFocusPoint'), state.focusPoint.x, state.focusPoint.y);
+    gl.uniform1i(uMain('uFocusActive'), state.focusActive ? 1 : 0);
+    gl.uniform1f(uMain('uFocusAperture'), APERTURES[state.focusApIdx].blur);
+    gl.uniform1f(uMain('uFocusZone'), state.focusZone);
+    gl.uniform1i(uMain('uFocusPeaking'), (!isExport && state.focusPeaking) ? 1 : 0);
+    gl.uniform2f(uMain('uMotionVec'), state.motionVec.x, state.motionVec.y);
+    gl.uniform1i(uMain('uDoubleExp'), state.doubleExp ? 1 : 0);
+    gl.uniform1i(uMain('uDoubleBlend'), state.doubleBlend);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  function loop() {
+    state.zoom += (state.targetZoom - state.zoom) * 0.22;
+    state.pan.x += (state.targetPan.x - state.pan.x) * 0.22;
+    state.pan.y += (state.targetPan.y - state.pan.y) * 0.22;
+    zoomLabel.textContent = state.zoom.toFixed(1) + 'x';
+    const rect = canvasFrame.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(320, Math.round(rect.width * dpr));
+    const h = Math.max(240, Math.round(rect.height * dpr));
+    renderFrame(w, h, false);
+    requestAnimationFrame(loop);
+  }
+
+  // Camera Management
+  function stopLiveCamera() {
+    rvfcGen++; liveDirty = false; liveFrameReady = false; ppReady = false;
+    if (trackReader) {
+      try { trackReader.cancel(); } catch (e) {}
+      trackReader = null;
+    }
+    if (state.mediaStream) {
+      state.mediaStream.getTracks().forEach(function (t) { t.stop(); });
+      state.mediaStream = null;
+    }
+    try { cameraVideo.pause(); cameraVideo.srcObject = null; } catch (e) {}
+    state.torchOn = false;
+    btnTorch.classList.remove('active');
+    btnTorch.classList.add('hidden');
+    btnFlipCam.classList.add('hidden');
+  }
+
+  async function startLiveCamera(requestedFacing) {
+    const hadStream = Boolean(state.mediaStream);
+    const prevId = state.activeDeviceId;
+    const target = requestedFacing || state.facingMode || 'environment';
+    stopLiveCamera();
+    $('camWarmupBanner').classList.remove('hidden');
+    $('camPromptBanner').classList.add('hidden');
+    statusBadge.textContent = 'INITIALIZING...';
+    if (hadStream) await new Promise(function (r) { setTimeout(r, 140); });
+
+    try {
+      let stream = null;
+      const tryGet = async function (v) { return await navigator.mediaDevices.getUserMedia({ audio: false, video: v }); };
+      try { stream = await tryGet({ facingMode: { exact: target }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }); } catch (e1) {}
+      if (!stream) { try { stream = await tryGet({ facingMode: { exact: target } }); } catch (e2) {} }
+      if (!stream && navigator.mediaDevices.enumerateDevices) {
+        try {
+          const devs = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === 'videoinput'; });
+          const wantFront = target === 'user';
+          let m = devs.find(function (d) { return wantFront ? /front|user|facetime|selfie/i.test(d.label) : /back|rear|environment/i.test(d.label); });
+          if (!m && devs.length > 1 && prevId) m = devs.find(function (d) { return d.deviceId && d.deviceId !== prevId; });
+          if (m) stream = await tryGet({ deviceId: { exact: m.deviceId } });
+        } catch (e3) {}
+      }
+      if (!stream) stream = await tryGet({ facingMode: target });
+
+      state.mediaStream = stream;
+      const tr = stream.getVideoTracks()[0];
+      const st = tr && tr.getSettings ? tr.getSettings() : {};
+      const lbl = (tr && tr.label || '').toLowerCase();
+      if (st.facingMode === 'user' || st.facingMode === 'environment') state.facingMode = st.facingMode;
+      else if (/front|user|facetime|selfie/.test(lbl)) state.facingMode = 'user';
+      else if (/back|rear|environment/.test(lbl)) state.facingMode = 'environment';
+      else state.facingMode = target;
+      state.activeDeviceId = st.deviceId || null;
+
+      const gen = ++rvfcGen;
+      let startedDirect = false;
+
+      // Tier 1: MediaStreamTrackProcessor (Zero <video> / Zero iOS AVPlayer)
+      if (typeof window.MediaStreamTrackProcessor === 'function' && tr) {
+        try {
+          const proc = new MediaStreamTrackProcessor({ track: tr });
+          const reader = proc.readable.getReader();
+          trackReader = reader;
+          const first = await Promise.race([
+            reader.read(),
+            new Promise(function (res) { setTimeout(function () { res(null); }, 700); })
+          ]);
+          if (first && !first.done && first.value) {
+            startedDirect = true;
+            const drawVf = function (vf) {
+              const vw = vf.displayWidth || vf.codedWidth || 1280;
+              const vh = vf.displayHeight || vf.codedHeight || 720;
+              const sz = ensureStreamCanvas(vw, vh);
+              liveStreamCtx.drawImage(vf, 0, 0, sz.uw, sz.uh);
+              vf.close();
+              liveFrameReady = true; liveDirty = true;
+            };
+            drawVf(first.value);
+            (async function pump() {
+              while (rvfcGen === gen && state.mode === 'live' && state.mediaStream) {
+                const r = await reader.read().catch(function () { return { done: true }; });
+                if (!r || r.done || !r.value) break;
+                drawVf(r.value);
+              }
+            })();
+          } else {
+            try { reader.cancel(); } catch (e) {}
+            trackReader = null;
+          }
+        } catch (e) { trackReader = null; }
+      }
+
+      // Tier 2: ImageCapture.grabFrame (Zero <video> / Zero iOS AVPlayer)
+      if (!startedDirect && typeof window.ImageCapture === 'function' && tr) {
+        try {
+          const ic = new ImageCapture(tr);
+          const bmp0 = await Promise.race([
+            ic.grabFrame(),
+            new Promise(function (res) { setTimeout(function () { res(null); }, 700); })
+          ]);
+          if (bmp0) {
+            startedDirect = true;
+            const drawBmp = function (bmp) {
+              const sz = ensureStreamCanvas(bmp.width, bmp.height);
+              liveStreamCtx.drawImage(bmp, 0, 0, sz.uw, sz.uh);
+              if (bmp.close) bmp.close();
+              liveFrameReady = true; liveDirty = true;
+            };
+            drawBmp(bmp0);
+            (async function grabLoop() {
+              while (rvfcGen === gen && state.mode === 'live' && state.mediaStream) {
+                try {
+                  const b = await ic.grabFrame();
+                  if (rvfcGen !== gen || state.mode !== 'live') { if (b && b.close) b.close(); break; }
+                  drawBmp(b);
+                } catch (e) { await new Promise(function (r) { setTimeout(r, 33); }); }
+              }
+            })();
+          }
+        } catch (e) {}
+      }
+
+      // Tier 3: Detached in-memory <video> (never in DOM, so iOS WKWebView cannot present AVPlayerViewController)
+      if (!startedDirect) {
+        cameraVideo.muted = true; cameraVideo.playsInline = true; cameraVideo.controls = false; cameraVideo.disablePictureInPicture = true;
+        cameraVideo.setAttribute('playsinline', ''); cameraVideo.setAttribute('webkit-playsinline', '');
+        cameraVideo.srcObject = stream;
+        await new Promise(function (res) {
+          if (cameraVideo.readyState >= 2 && cameraVideo.videoWidth > 0) return res();
+          const done = function () { cameraVideo.removeEventListener('loadeddata', done); res(); };
+          cameraVideo.addEventListener('loadeddata', done);
+          setTimeout(done, 1200);
+        });
+        await cameraVideo.play().catch(function () {});
+        armRvfc();
+      }
+      $('camWarmupBanner').classList.add('hidden');
+      btnFlipCam.classList.remove('hidden');
+      const caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+      if (caps.torch) btnTorch.classList.remove('hidden');
+      statusBadge.textContent = 'LIVE • ' + (state.facingMode === 'user' ? 'FRONT' : 'REAR');
+    } catch (err) {
+      $('camWarmupBanner').classList.add('hidden');
+      $('camPromptBanner').classList.remove('hidden');
+      statusBadge.textContent = 'CAMERA BLOCKED';
+      showToast('Camera unavailable — tap Enable Cam or Import.');
+    }
+  }
+
+  function switchMode(mode) {
+    state.mode = mode;
+    $('btnModeLive').classList.toggle('active', mode === 'live');
+    $('btnModeImport').classList.toggle('active', mode === 'import');
+    $('btnModeDemo').classList.toggle('active', mode === 'demo');
+    $('demoBar').classList.toggle('hidden', mode !== 'demo');
+    if (mode === 'live') {
+      startLiveCamera();
+    } else {
+      stopLiveCamera();
+      $('camPromptBanner').classList.add('hidden');
+      $('camWarmupBanner').classList.add('hidden');
+      statusBadge.textContent = mode === 'import' ? 'IMPORT PHOTO' : 'STUDIO • READY';
+    }
+  }
+
+  // Stock Strip Build
+  const stockStrip = $('stockStrip');
+  function setFrameStyle(f) {
+    state.frameStyle = Number(f) || 0;
+    frameSig = '';
+    document.querySelectorAll('#frameStrip .chip').forEach(function (x) {
+      x.classList.toggle('active', Number(x.dataset.frame) === state.frameStyle);
+    });
+  }
+  function selectStock(id) {
+    const s = STOCKS[id] || STOCKS[0];
+    const prevStock = state.stock;
+    state.stock = s.id;
+    if (s.id === 5) {
+      setFrameStyle(2);
+    } else if (prevStock === 5 && state.frameStyle === 2) {
+      setFrameStyle(0);
+    } else if (state.frameStyle === 2) {
+      setFrameStyle(0);
+    }
+    state.halation = s.hal / 100;
+    state.drag = s.drag / 100;
+    state.grain = s.grain / 100;
+    state.fade = s.fade / 100;
+    state.skinGuard = s.skin / 100;
+    $('slHalation').value = s.hal; $('valHalation').textContent = s.hal + '%';
+    $('slDrag').value = s.drag; $('valDrag').textContent = s.drag + '%';
+    $('slGrain').value = s.grain; $('valGrain').textContent = s.grain + '%';
+    $('slFade').value = s.fade; $('valFade').textContent = s.fade + '%';
+    $('slSkin').value = s.skin; $('valSkin').textContent = s.skin + '%';
+    document.querySelectorAll('.stock-btn').forEach(function (b) { b.classList.toggle('active', Number(b.dataset.stock) === s.id); });
+    if ($('activeLookBadge')) $('activeLookBadge').textContent = s.name;
+    showToast(s.name);
+  }
+  STOCKS.forEach(function (s) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'stock-btn' + (s.id === 0 ? ' active' : '');
+    b.dataset.stock = String(s.id);
+    b.innerHTML = '<div class="stock-name mono">' + s.name + '</div><div class="stock-sub">' + s.sub + '</div>';
+    b.addEventListener('click', function () { playSfx('click'); selectStock(s.id); });
+    stockStrip.appendChild(b);
+  });
+
+  // Wire Controls
+  $('btnModeLive').addEventListener('click', function () { playSfx('click'); switchMode('live'); });
+  $('btnModeImport').addEventListener('click', function () { playSfx('click'); photoInput.value = ''; photoInput.click(); });
+  $('btnModeDemo').addEventListener('click', function () { playSfx('click'); switchMode('demo'); });
+  $('btnEnableCam').addEventListener('click', function () { switchMode('live'); });
+  $('btnPickFileFallback').addEventListener('click', function () { photoInput.value = ''; photoInput.click(); });
+  photoInput.addEventListener('change', function (e) {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = function () { state.importedImg = img; switchMode('import'); showToast('Photo loaded'); };
+    img.src = URL.createObjectURL(f);
+  });
+
+  btnFlipCam.addEventListener('click', function () {
+    playSfx('click');
+    const nextFacing = state.facingMode === 'environment' ? 'user' : 'environment';
+    state.focusActive = false; focusReticle.classList.add('hidden');
+    startLiveCamera(nextFacing);
+  });
+  btnTorch.addEventListener('click', async function () {
+    const tr = state.mediaStream && state.mediaStream.getVideoTracks()[0];
+    if (!tr) return;
+    try {
+      state.torchOn = !state.torchOn;
+      await tr.applyConstraints({ advanced: [{ torch: state.torchOn }] });
+      btnTorch.classList.toggle('active', state.torchOn);
+    } catch (e) { showToast('Torch unavailable'); }
+  });
+  $('btnWipeCompare').addEventListener('click', function () {
+    state.wipeCompare = !state.wipeCompare;
+    $('btnWipeCompare').classList.toggle('active', state.wipeCompare);
+  });
+  $('btnBypassRaw').addEventListener('click', function () {
+    state.bypassRaw = !state.bypassRaw;
+    $('btnBypassRaw').classList.toggle('active', state.bypassRaw);
+    showToast(state.bypassRaw ? 'RAW SENSOR' : 'FILM PIPELINE');
+  });
+  $('btnMoreMenu').addEventListener('click', function (e) { e.stopPropagation(); $('moreMenu').classList.toggle('hidden'); });
+  document.addEventListener('click', function () { $('moreMenu').classList.add('hidden'); });
+  $('btnSfxToggle').addEventListener('click', function () { state.sfxOn = !state.sfxOn; $('btnSfxToggle').textContent = 'SFX: ' + (state.sfxOn ? 'ON' : 'OFF'); });
+  $('btnDateOsd').addEventListener('click', function () { state.dateOsd = !state.dateOsd; frameSig = ''; $('btnDateOsd').textContent = 'DATE STAMP: ' + (state.dateOsd ? 'ON' : 'OFF'); });
+  $('btnDoubleExp').addEventListener('click', function () {
+    state.doubleExp = !state.doubleExp;
+    if (state.doubleExp) {
+      const c = document.createElement('canvas'); c.width = glCanvas.width; c.height = glCanvas.height;
+      c.getContext('2d').drawImage(glCanvas, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, doubleTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      showToast('Frame A Locked for Double Exp');
+    }
+    $('btnDoubleExp').textContent = '2-SHOT BLEND: ' + (state.doubleExp ? 'ON' : 'OFF');
+  });
+  $('btnResetAll').addEventListener('click', function () {
+    state.evBias = 0; state.focusActive = false; focusReticle.classList.add('hidden');
+    state.targetZoom = 1.0; state.targetPan = { x: 0, y: 0 };
+    state.focusApIdx = 3; $('btnApertureMode').textContent = APERTURES[3].label;
+    state.focusZone = 0.22; $('slFocusZone').value = 22; $('valFocusZone').textContent = '22%';
+    state.opticInt = 0.55; $('slOpticInt').value = 55; $('valOpticInt').textContent = '55%';
+    state.stockMix = 1.0; $('slMix').value = 100; $('valMix').textContent = '100%';
+    state.desiSkin = true; $('btnDesiSkin').classList.add('active'); $('btnDesiSkin').textContent = 'DESI SKIN: ON';
+    state.labChem = 0; $('btnLabChem').textContent = LAB_CHEM[0]; $('btnLabChem').classList.remove('active');
+    ['focusPeaking','wideOptic','fisheye','proMist','anamorphic','petzval','diopter','prism','multiPrism','nightshot','lightLeak','tapeVfx','crtOn','stepPrint','pixelArt','wipeCompare','bypassRaw'].forEach(function (k) { state[k] = false; });
+    ['btnFocusPeaking','btnWideOptic','btnFisheye','btnProMist','btnAnamorphic','btnPetzval','btnDiopter','btnPrism','btnMultiPrism','btnNightshot','btnLightLeak','btnTapeVfx','btnCrtOn','btnStepPrint','btnPixelArt','btnWipeCompare','btnBypassRaw'].forEach(function (id) { $(id).classList.remove('active'); });
+    state.activeOpticSub = null; renderOpticSubBar(); $('crtSubBar').classList.add('hidden'); $('pixelSubBar').classList.add('hidden');
+    setAspectRatio((window.innerHeight > window.innerWidth) ? '3:4' : '4:3');
+    state.wipeCompare = false; state.bypassRaw = false; state.doubleExp = false; state.dateOsd = false;
+    $('btnDoubleExp').textContent = '2-SHOT BLEND: OFF'; $('btnDateOsd').textContent = 'DATE STAMP: OFF';
+    state.frameStyle = 0; frameSig = '';
+    document.querySelectorAll('#frameStrip .chip').forEach(function (x) { x.classList.toggle('active', x.dataset.frame === '0'); });
+    $('motionPadWrap').classList.add('hidden');
+    selectStock(0); showToast('All settings reset');
+  });
+
+  // Demo pills & seed
+  document.querySelectorAll('#demoPills .chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.demoScene = Number(b.dataset.demo);
+      document.querySelectorAll('#demoPills .chip').forEach(function (x) { x.classList.toggle('active', x === b); });
+    });
+  });
+  $('btnNewSeed').addEventListener('click', function () { state.seed = Number((Math.random() * 100).toFixed(2)); frameSig = ''; showToast('Seed #' + state.seed); });
+
+  // Tabs & drawer
+  document.querySelectorAll('.tab-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      playSfx('click');
+      document.querySelectorAll('.tab-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+      document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.toggle('hidden', p.id !== 'panel-' + b.dataset.tab); });
+      $('drawerBody').classList.remove('hidden'); $('btnToggleDrawer').textContent = '⌄';
+    });
+  });
+  function setCompactTune(isCompact) {
+    document.body.classList.toggle('compact-tune', isCompact);
+    $('btnTuneToggle').classList.toggle('active', !isCompact);
+    setTimeout(resizeViewport, 20);
+  }
+  setCompactTune(window.innerWidth < 760);
+  $('btnTuneToggle').addEventListener('click', function () {
+    playSfx('click');
+    setCompactTune(!document.body.classList.contains('compact-tune'));
+  });
+  $('btnToggleDrawer').addEventListener('click', function () {
+    const h = $('drawerBody').classList.toggle('hidden');
+    $('btnToggleDrawer').textContent = h ? '⌃' : '⌄';
+    setTimeout(resizeViewport, 20);
+  });
+
+  // Jump chips
+  function jumpTo(id) {
+    const btn = document.querySelector('.stock-btn[data-stock="' + id + '"]');
+    if (btn) { btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); btn.click(); }
+  }
+  $('btnJumpVhs').addEventListener('click', function () { jumpTo(22); });
+  $('btnJumpDesi').addEventListener('click', function () { jumpTo(18); });
+  $('btnJumpHk').addEventListener('click', function () { jumpTo(14); });
+  $('btnJump60s').addEventListener('click', function () { jumpTo(28); });
+  $('btnJumpGraphic').addEventListener('click', function () { jumpTo(32); });
+  $('btnJumpProj').addEventListener('click', function () { jumpTo(35); });
+
+  // Custom Looks (4 slots)
+  let savedLooks = [null, null, null, null];
+  try { savedLooks = JSON.parse(localStorage.getItem('camfusion_looks_v1') || '[null,null,null,null]'); } catch (e) {}
+  function refreshLooks() {
+    document.querySelectorAll('.look-slot').forEach(function (b) {
+      const idx = Number(b.dataset.slot);
+      b.textContent = savedLooks[idx] ? ('L' + (idx + 1) + ' • ' + savedLooks[idx].name.slice(0, 8)) : ('L' + (idx + 1) + ' • EMPTY');
+    });
+  }
+  refreshLooks();
+  $('btnSaveLook').addEventListener('click', function () {
+    let idx = savedLooks.findIndex(function (x) { return !x; });
+    if (idx === -1) idx = 0;
+    savedLooks[idx] = { stock: state.stock, name: STOCKS[state.stock].name, hal: state.halation, drag: state.drag, grain: state.grain, fade: state.fade, skin: state.skinGuard };
+    try { localStorage.setItem('camfusion_looks_v1', JSON.stringify(savedLooks)); } catch (e) {}
+    refreshLooks(); showToast('Saved to L' + (idx + 1));
+  });
+  document.querySelectorAll('.look-slot').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const l = savedLooks[Number(b.dataset.slot)];
+      if (!l) return showToast('Empty look slot');
+      selectStock(l.stock);
+      state.halation = l.hal; state.drag = l.drag; state.grain = l.grain; state.fade = l.fade; state.skinGuard = l.skin;
+      const setSl = function (id, valId, v) { const pct = Math.round(v * 100); $(id).value = pct; $(valId).textContent = pct + '%'; };
+      setSl('slHalation', 'valHalation', l.hal);
+      setSl('slDrag', 'valDrag', l.drag);
+      setSl('slGrain', 'valGrain', l.grain);
+      setSl('slFade', 'valFade', l.fade);
+      setSl('slSkin', 'valSkin', l.skin);
+      $('motionPadWrap').classList.toggle('hidden', state.drag === 0 && !state.prism);
+      showToast('Loaded ' + l.name);
+    });
+  });
+
+  // Sliders & Toggles
+  function bindSlider(id, valId, key) {
+    $(id).addEventListener('input', function (e) {
+      const v = Number(e.target.value);
+      state[key] = v / 100;
+      $(valId).textContent = v + '%';
+      if (key === 'drag') $('motionPadWrap').classList.toggle('hidden', v === 0 && !state.prism);
+    });
+  }
+  bindSlider('slDrag', 'valDrag', 'drag');
+  bindSlider('slHalation', 'valHalation', 'halation');
+  bindSlider('slFocusZone', 'valFocusZone', 'focusZone');
+  bindSlider('slOpticInt', 'valOpticInt', 'opticInt');
+  bindSlider('slGrain', 'valGrain', 'grain');
+  bindSlider('slFade', 'valFade', 'fade');
+  bindSlider('slMix', 'valMix', 'stockMix');
+  bindSlider('slSkin', 'valSkin', 'skinGuard');
+
+  function bindToggle(id, key) {
+    $(id).addEventListener('click', function () {
+      playSfx('click');
+      state[key] = !state[key];
+      $(id).classList.toggle('active', state[key]);
+      if (key === 'prism') $('motionPadWrap').classList.toggle('hidden', !state.prism && state.drag === 0);
+    });
+  }
+  bindToggle('btnFocusPeaking', 'focusPeaking');
+  const OPTIC_KEYS = ['wideOptic', 'fisheye', 'proMist', 'anamorphic', 'petzval', 'diopter', 'prism', 'multiPrism'];
+  let activeOptParam = null;
+  function renderOpticSubBar() {
+    const wrap = $('opticSubWrap');
+    const bar = $('opticSubBar');
+    const slBox = $('opticSingleSlider');
+    const slLbl = $('opticSlLabel');
+    const slIn = $('opticSlInput');
+    const slVal = $('opticSlVal');
+    let key = state.activeOpticSub;
+    if (!key || !state[key]) {
+      key = OPTIC_KEYS.find(function (k) { return state[k]; }) || null;
+      state.activeOpticSub = key;
+    }
+    if (!key) { wrap.classList.add('hidden'); bar.innerHTML = ''; slBox.classList.add('hidden'); return; }
+    wrap.classList.remove('hidden');
+
+    const cfgMap = {
+      fisheye: {
+        tag: 'FISHEYE',
+        toggles: [{ id: 'subFishMode', text: state.fisheyeMode === 0 ? 'CONVEX' : 'CONCAVE', fn: function () { state.fisheyeMode = state.fisheyeMode ? 0 : 1; renderOpticSubBar(); } }],
+        params: [
+          { k: 'fisheyeInt', lbl: 'CURVE', min: 10, max: 100, unit: '%', get: function () { return Math.round(state.fisheyeInt * 100); }, set: function (v) { state.fisheyeInt = v / 100; } },
+          { k: 'fisheyeVig', lbl: 'RING',  min: 0,  max: 100, unit: '%', get: function () { return Math.round(state.fisheyeVig * 100); }, set: function (v) { state.fisheyeVig = v / 100; } },
+          { k: 'fisheyeSoft',lbl: 'SOFT',  min: 0,  max: 100, unit: '%', get: function () { return Math.round(state.fisheyeSoft * 100); }, set: function (v) { state.fisheyeSoft = v / 100; } }
+        ]
+      },
+      wideOptic: {
+        tag: '21MM',
+        toggles: [],
+        params: [
+          { k: 'wideInt', lbl: 'WARP', min: 0, max: 100, unit: '%', get: function () { return Math.round(state.wideInt * 100); }, set: function (v) { state.wideInt = v / 100; } },
+          { k: 'wideVig', lbl: 'VIG',  min: 0, max: 100, unit: '%', get: function () { return Math.round(state.wideVig * 100); }, set: function (v) { state.wideVig = v / 100; } }
+        ]
+      },
+      proMist: {
+        tag: 'MIST',
+        toggles: [{ id: 'subMistGrade', text: ['1/4','1/2','1/1'][state.proMistGrade], fn: function () { state.proMistGrade = (state.proMistGrade + 1) % 3; state.proMistInt = [0.35, 0.60, 0.90][state.proMistGrade]; renderOpticSubBar(); } }],
+        params: [
+          { k: 'proMistInt', lbl: 'BLOOM', min: 10, max: 100, unit: '%', get: function () { return Math.round(state.proMistInt * 100); }, set: function (v) { state.proMistInt = v / 100; } }
+        ]
+      },
+      anamorphic: {
+        tag: 'ANAMORPHIC',
+        toggles: [{ id: 'subAnaCol', text: state.anaColor === 0 ? 'CYAN' : 'AMBER', fn: function () { state.anaColor = state.anaColor ? 0 : 1; renderOpticSubBar(); } }],
+        params: [
+          { k: 'anaInt', lbl: 'STREAK', min: 10, max: 100, unit: '%', get: function () { return Math.round(state.anaInt * 100); }, set: function (v) { state.anaInt = v / 100; } }
+        ]
+      },
+      petzval: {
+        tag: 'PETZVAL',
+        toggles: [],
+        params: [
+          { k: 'petzvalInt',    lbl: 'SWIRL',  min: 15, max: 100, unit: '%', get: function () { return Math.round(state.petzvalInt * 100); }, set: function (v) { state.petzvalInt = v / 100; } },
+          { k: 'petzvalCenter', lbl: 'CENTER', min: 10, max: 55,  unit: '%', get: function () { return Math.round(state.petzvalCenter * 100); }, set: function (v) { state.petzvalCenter = v / 100; } }
+        ]
+      },
+      diopter: {
+        tag: 'DIOPTER',
+        toggles: [{ id: 'subDioDir', text: state.diopterDir === 0 ? 'L / R' : 'T / B', fn: function () { state.diopterDir = state.diopterDir ? 0 : 1; renderOpticSubBar(); } }],
+        params: [
+          { k: 'diopterInt', lbl: 'BLUR', min: 15, max: 100, unit: '%', get: function () { return Math.round(state.diopterInt * 100); }, set: function (v) { state.diopterInt = v / 100; } }
+        ]
+      },
+      prism: {
+        tag: 'PRISM',
+        toggles: [{ id: 'subPrismMode', text: state.prismMode === 0 ? '3-FACET' : 'KALEIDO', fn: function () { state.prismMode = state.prismMode ? 0 : 1; renderOpticSubBar(); } }],
+        params: [
+          { k: 'prismInt', lbl: 'SPLIT', min: 15, max: 100, unit: '%', get: function () { return Math.round(state.prismInt * 100); }, set: function (v) { state.prismInt = v / 100; } }
+        ]
+      },
+      multiPrism: {
+        tag: 'MULTI',
+        toggles: [
+          { id: 'subMultiFacets', text: state.multiFacets + 'X', fn: function () { const opts = [3,5,6]; state.multiFacets = opts[(opts.indexOf(state.multiFacets) + 1) % opts.length]; renderOpticSubBar(); } },
+          { id: 'subMultiSpin', text: 'SPIN', active: state.multiAutoSpin, fn: function () { state.multiAutoSpin = !state.multiAutoSpin; renderOpticSubBar(); } }
+        ],
+        params: [
+          { k: 'multiAngle',  lbl: 'ROT',    min: 0,  max: 100, unit: '%', get: function () { return Math.round(state.multiAngle * 100); }, set: function (v) { state.multiAngle = v / 100; } },
+          { k: 'multiSpread', lbl: 'SPREAD', min: 15, max: 100, unit: '%', get: function () { return Math.round(state.multiSpread * 100); }, set: function (v) { state.multiSpread = v / 100; } }
+        ]
+      }
+    };
+
+    const cfg = cfgMap[key];
+    if (!cfg) { wrap.classList.add('hidden'); return; }
+    if (!cfg.params.some(function (p) { return p.k === activeOptParam; })) activeOptParam = cfg.params[0].k;
+
+    bar.innerHTML = '';
+    const tag = document.createElement('span'); tag.className = 'subtool-tag mono'; tag.textContent = cfg.tag; bar.appendChild(tag);
+    cfg.toggles.forEach(function (t) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + ((t.active === undefined || t.active) ? ' active' : '');
+      b.textContent = t.text;
+      b.onclick = t.fn;
+      bar.appendChild(b);
+    });
+    cfg.params.forEach(function (p) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sub-param-btn mono' + (p.k === activeOptParam ? ' active' : '');
+      const valSpan = document.createElement('span');
+      valSpan.textContent = ' ' + p.get() + p.unit;
+      b.textContent = p.lbl;
+      b.appendChild(valSpan);
+      b.onclick = function () { activeOptParam = p.k; renderOpticSubBar(); };
+      bar.appendChild(b);
+      if (p.k === activeOptParam) {
+        slBox.classList.remove('hidden');
+        slLbl.textContent = p.lbl;
+        slIn.min = String(p.min);
+        slIn.max = String(p.max);
+        slIn.value = String(p.get());
+        slVal.textContent = p.get() + p.unit;
+        slIn.oninput = function (e) {
+          const nv = Number(e.target.value);
+          p.set(nv);
+          slVal.textContent = nv + p.unit;
+          valSpan.textContent = ' ' + nv + p.unit;
+        };
+      }
+    });
+  }
+  function bindOpticToggle(id, key) {
+    $(id).addEventListener('click', function () {
+      playSfx('click');
+      state[key] = !state[key];
+      $(id).classList.toggle('active', state[key]);
+      if (state[key]) state.activeOpticSub = key;
+      renderOpticSubBar();
+      if (key === 'prism') $('motionPadWrap').classList.toggle('hidden', !state.prism && state.drag === 0);
+    });
+  }
+  bindOpticToggle('btnWideOptic', 'wideOptic');
+  bindOpticToggle('btnFisheye', 'fisheye');
+  bindOpticToggle('btnProMist', 'proMist');
+  bindOpticToggle('btnAnamorphic', 'anamorphic');
+  bindOpticToggle('btnPetzval', 'petzval');
+  bindOpticToggle('btnDiopter', 'diopter');
+  bindOpticToggle('btnPrism', 'prism');
+  bindOpticToggle('btnMultiPrism', 'multiPrism');
+  bindToggle('btnNightshot', 'nightshot');
+  bindToggle('btnLightLeak', 'lightLeak');
+  bindToggle('btnTapeVfx', 'tapeVfx');
+  $('btnCrtOn').addEventListener('click', function () {
+    playSfx('click');
+    state.crtOn = !state.crtOn;
+    $('btnCrtOn').classList.toggle('active', state.crtOn);
+    $('crtSubBar').classList.toggle('hidden', !state.crtOn);
+  });
+  document.querySelectorAll('[data-crtp]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const p = btn.dataset.crtp;
+      document.querySelectorAll('[data-crtp]').forEach(function (x) { x.classList.toggle('active', x === btn); });
+      $('slCrtLines').classList.toggle('hidden', p !== 'lines');
+      $('slCrtScan').classList.toggle('hidden', p !== 'scan');
+      $('slCrtCurve').classList.toggle('hidden', p !== 'curve');
+      $('crtSlLbl').textContent = p.toUpperCase();
+      $('crtSlVal').textContent = p === 'lines' ? String(state.crtLines) : (Math.round((p === 'scan' ? state.crtScan : state.crtCurve) * 100) + '%');
+    });
+  });
+  $('slCrtLines').addEventListener('input', function (e) { state.crtLines = Number(e.target.value); $('valCrtLines').textContent = e.target.value; $('crtSlVal').textContent = e.target.value; });
+  $('slCrtScan').addEventListener('input', function (e) { state.crtScan = Number(e.target.value) / 100; $('valCrtScan').textContent = e.target.value + '%'; $('crtSlVal').textContent = e.target.value + '%'; });
+  $('slCrtCurve').addEventListener('input', function (e) { state.crtCurve = Number(e.target.value) / 100; $('valCrtCurve').textContent = e.target.value + '%'; $('crtSlVal').textContent = e.target.value + '%'; });
+  const CRT_MASKS = ['APERTURE', 'SHADOW', 'SLOT', 'NO MASK'];
+  $('btnCrtTriad').addEventListener('click', function () {
+    playSfx('click');
+    state.crtMask = (state.crtMask + 1) % CRT_MASKS.length;
+    state.crtTriad = state.crtMask < 3;
+    $('btnCrtTriad').textContent = CRT_MASKS[state.crtMask];
+    $('btnCrtTriad').classList.toggle('active', state.crtMask < 3);
+  });
+  const PIX_MODES = ['CONSOLE 16', 'ARCADE 16', 'DESERT 16', 'STUDIO 16'];
+  $('btnPixelArt').addEventListener('click', function () {
+    playSfx('click');
+    state.pixelArt = !state.pixelArt;
+    $('btnPixelArt').classList.toggle('active', state.pixelArt);
+    $('pixelSubBar').classList.toggle('hidden', !state.pixelArt);
+    if (state.pixelArt) showToast('16-BIT: ' + PIX_MODES[state.pixMode]);
+  });
+  $('btnPixMode').addEventListener('click', function () {
+    playSfx('click');
+    state.pixMode = (state.pixMode + 1) % PIX_MODES.length;
+    $('btnPixMode').textContent = PIX_MODES[state.pixMode];
+    if (state.pixMode === 0) { state.pixCols = 7; state.pixSize = 4; state.pixDither = 0.60; state.pixOut = 0.35; }
+    else if (state.pixMode === 1) { state.pixCols = 12; state.pixSize = 3; state.pixDither = 0.45; state.pixOut = 0.40; }
+    else if (state.pixMode === 2) { state.pixCols = 8; state.pixSize = 4; state.pixDither = 0.55; state.pixOut = 0.40; }
+    else { state.pixCols = 16; state.pixSize = 7; state.pixDither = 0.32; state.pixOut = 0.62; }
+    $('slPixCols').value = state.pixCols; $('valPixCols').textContent = String(state.pixCols);
+    $('slPixSize').value = state.pixSize; $('valPixSize').textContent = String(state.pixSize);
+    $('slPixDither').value = Math.round(state.pixDither * 100); $('valPixDither').textContent = Math.round(state.pixDither * 100) + '%';
+    $('slPixOut').value = Math.round(state.pixOut * 100); $('valPixOut').textContent = Math.round(state.pixOut * 100) + '%'; if (typeof syncPixReadout === 'function') syncPixReadout();
+    showToast('16-BIT: ' + PIX_MODES[state.pixMode]);
+  });
+  function syncPixReadout() {
+    const active = document.querySelector('[data-pixp].active');
+    const p = active ? active.dataset.pixp : 'size';
+    if (p === 'size') $('pixSlVal').textContent = String(state.pixSize);
+    else if (p === 'cols') $('pixSlVal').textContent = String(state.pixCols);
+    else if (p === 'dither') $('pixSlVal').textContent = Math.round(state.pixDither * 100) + '%';
+    else $('pixSlVal').textContent = Math.round(state.pixOut * 100) + '%';
+  }
+  document.querySelectorAll('[data-pixp]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const p = btn.dataset.pixp;
+      document.querySelectorAll('[data-pixp]').forEach(function (x) { x.classList.toggle('active', x === btn); });
+      $('slPixSize').classList.toggle('hidden', p !== 'size');
+      $('slPixCols').classList.toggle('hidden', p !== 'cols');
+      $('slPixDither').classList.toggle('hidden', p !== 'dither');
+      $('slPixOut').classList.toggle('hidden', p !== 'ink');
+      $('pixSlLbl').textContent = p.toUpperCase();
+      syncPixReadout();
+    });
+  });
+  $('slPixSize').addEventListener('input', function (e) { state.pixSize = Number(e.target.value); $('valPixSize').textContent = e.target.value; syncPixReadout(); });
+  $('slPixCols').addEventListener('input', function (e) { state.pixCols = Number(e.target.value); $('valPixCols').textContent = e.target.value; syncPixReadout(); });
+  $('slPixDither').addEventListener('input', function (e) { state.pixDither = Number(e.target.value) / 100; $('valPixDither').textContent = e.target.value + '%'; syncPixReadout(); });
+  $('slPixOut').addEventListener('input', function (e) { state.pixOut = Number(e.target.value) / 100; $('valPixOut').textContent = e.target.value + '%'; syncPixReadout(); });
+  bindToggle('btnStepPrint', 'stepPrint');
+
+  $('btnApertureMode').addEventListener('click', function () {
+    state.focusApIdx = (state.focusApIdx + 1) % APERTURES.length;
+    $('btnApertureMode').textContent = APERTURES[state.focusApIdx].label;
+  });
+  $('btnDesiSkin').addEventListener('click', function () {
+    state.desiSkin = !state.desiSkin;
+    $('btnDesiSkin').classList.toggle('active', state.desiSkin);
+    $('btnDesiSkin').textContent = 'DESI SKIN: ' + (state.desiSkin ? 'ON' : 'OFF');
+  });
+  $('btnLabChem').addEventListener('click', function () {
+    state.labChem = (state.labChem + 1) % 3;
+    $('btnLabChem').textContent = LAB_CHEM[state.labChem];
+    $('btnLabChem').classList.toggle('active', state.labChem > 0);
+  });
+
+  function setAspectRatio(key) {
+    if (!ASPECTS[key]) return;
+    state.aspectKey = key;
+    $('aspectHudBtn').textContent = key;
+    document.querySelectorAll('#aspectStrip .chip').forEach(function (x) { x.classList.toggle('active', x.dataset.aspect === key); });
+    resizeViewport();
+  }
+  function setExportQuality(qKey) {
+    if (!EXPORT_QUALITIES[qKey]) return;
+    state.exportQuality = qKey;
+    const qCfg = EXPORT_QUALITIES[qKey];
+    $('btnExportQuality').textContent = 'QUALITY: ' + qCfg.label;
+    document.querySelectorAll('#previewQualityRow .chip').forEach(function (x) { x.classList.toggle('active', x.dataset.qual === qKey); });
+  }
+  $('aspectHudBtn').addEventListener('click', function () {
+    const idx = ASPECT_ORDER.indexOf(state.aspectKey);
+    const next = ASPECT_ORDER[(idx + 1) % ASPECT_ORDER.length];
+    setAspectRatio(next);
+    showToast('Aspect ' + next);
+  });
+  $('btnExportQuality').addEventListener('click', function () {
+    const idx = QUALITY_ORDER.indexOf(state.exportQuality);
+    const next = QUALITY_ORDER[(idx + 1) % QUALITY_ORDER.length];
+    setExportQuality(next);
+    showToast('Photo Quality: ' + EXPORT_QUALITIES[next].label);
+  });
+
+  // Aspect & Frame Strips
+  document.querySelectorAll('#aspectStrip .chip').forEach(function (b) {
+    b.addEventListener('click', function () { setAspectRatio(b.dataset.aspect); });
+  });
+  document.querySelectorAll('#frameStrip .chip').forEach(function (b) {
+    b.addEventListener('click', function () { setFrameStyle(b.dataset.frame); });
+  });
+
+  // Zoom & Tap-to-Focus + EV Drag
+  $('btnZoomW').addEventListener('click', function () { state.targetZoom = Math.max(1.0, state.targetZoom - 0.5); if (state.targetZoom <= 1.01) state.targetPan = { x: 0, y: 0 }; });
+  $('btnZoomT').addEventListener('click', function () { state.targetZoom = Math.min(4.0, state.targetZoom + 0.5); });
+  function setEv(v) {
+    state.evBias = Math.max(-2.0, Math.min(2.0, v));
+    focusEvLabel.textContent = (state.evBias >= 0 ? '+' : '') + state.evBias.toFixed(1) + ' EV';
+    sunKnob.style.top = (50 - (state.evBias / 2.0) * 42) + '%';
+  }
+  const activePtrs = new Map();
+  let pinchStartDist = 0, pinchStartZoom = 1.0, panLast = null, movedDuringPtr = false;
+  glCanvas.addEventListener('pointerdown', function (e) {
+    activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    movedDuringPtr = false;
+    if (activePtrs.size === 2) {
+      const pts = Array.from(activePtrs.values());
+      pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      pinchStartZoom = state.targetZoom;
+      panLast = null;
+    } else if (activePtrs.size === 1) {
+      panLast = { x: e.clientX, y: e.clientY };
+    }
+  });
+  glCanvas.addEventListener('pointermove', function (e) {
+    if (!activePtrs.has(e.pointerId)) return;
+    activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePtrs.size === 2 && pinchStartDist > 10) {
+      movedDuringPtr = true;
+      const pts = Array.from(activePtrs.values());
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      state.targetZoom = Math.max(1.0, Math.min(4.0, pinchStartZoom * (d / pinchStartDist)));
+      if (state.targetZoom <= 1.01) state.targetPan = { x: 0, y: 0 };
+    } else if (activePtrs.size === 1 && panLast && state.targetZoom > 1.05) {
+      const dx = e.clientX - panLast.x, dy = e.clientY - panLast.y;
+      if (Math.hypot(dx, dy) > 4) movedDuringPtr = true;
+      const r = glCanvas.getBoundingClientRect();
+      const maxP = Math.max(0, 0.48 * (1 - 1 / state.targetZoom));
+      state.targetPan.x = Math.max(-maxP, Math.min(maxP, state.targetPan.x - dx / Math.max(r.width, 1)));
+      state.targetPan.y = Math.max(-maxP, Math.min(maxP, state.targetPan.y + dy / Math.max(r.height, 1)));
+      panLast = { x: e.clientX, y: e.clientY };
+    }
+  });
+  function endPtr(e) {
+    activePtrs.delete(e.pointerId);
+    if (activePtrs.size < 2) pinchStartDist = 0;
+    if (activePtrs.size === 0) panLast = null;
+  }
+  glCanvas.addEventListener('pointerup', endPtr);
+  glCanvas.addEventListener('pointercancel', endPtr);
+  glCanvas.addEventListener('click', function (e) {
+    if (movedDuringPtr) return;
+    const r = glCanvas.getBoundingClientRect();
+    const nx = (e.clientX - r.left) / Math.max(r.width, 1);
+    const ny = (e.clientY - r.top) / Math.max(r.height, 1);
+    state.focusPoint = { x: nx, y: 1.0 - ny };
+    state.focusActive = true;
+    focusReticle.style.left = (e.clientX - canvasFrame.getBoundingClientRect().left) + 'px';
+    focusReticle.style.top = (e.clientY - canvasFrame.getBoundingClientRect().top) + 'px';
+    focusReticle.classList.remove('hidden');
+    setEv(state.evBias);
+  });
+  let evDragY = null, evStart = 0;
+  sunExposureTrack.addEventListener('pointerdown', function (e) { e.stopPropagation(); evDragY = e.clientY; evStart = state.evBias; sunExposureTrack.setPointerCapture(e.pointerId); });
+  sunExposureTrack.addEventListener('pointermove', function (e) { if (evDragY !== null) setEv(evStart + (evDragY - e.clientY) / 40); });
+  sunExposureTrack.addEventListener('pointerup', function () { evDragY = null; });
+  sunExposureTrack.addEventListener('pointercancel', function () { evDragY = null; });
+
+  // Motion Pad
+  const motionPad = $('motionPad'), motionKnob = $('motionKnob');
+  let mpDown = false;
+  function updateMotionVec(e) {
+    const r = motionPad.getBoundingClientRect();
+    const dx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+    const dy = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+    state.motionVec = { x: dx, y: -dy };
+    motionKnob.style.left = (50 + dx * 38) + '%'; motionKnob.style.top = (50 + dy * 38) + '%';
+  }
+  motionPad.addEventListener('pointerdown', function (e) { mpDown = true; motionPad.setPointerCapture(e.pointerId); updateMotionVec(e); });
+  motionPad.addEventListener('pointermove', function (e) { if (mpDown) updateMotionVec(e); });
+  motionPad.addEventListener('pointerup', function () { mpDown = false; });
+  motionPad.addEventListener('pointercancel', function () { mpDown = false; });
+
+  // Shutter & Video Record
+  let lastUrl = null, lastIsVideo = false, lastBlob = null, lastExt = 'jpg', lastMime = 'image/jpeg', lastDims = '';
+  function formatBytes(b) {
+    if (!b) return '';
+    return b >= 1048576 ? (b / 1048576).toFixed(2) + ' MB' : Math.round(b / 1024) + ' KB';
+  }
+  function exportCurrentPhoto(qKey, openPreviewAfter) {
+    const qCfg = EXPORT_QUALITIES[qKey] || EXPORT_QUALITIES.high;
+    const src = getActiveSource();
+    const ar = ASPECTS[state.aspectKey] || (3 / 4);
+    let ew = Math.min(qCfg.maxW, Math.max(1200, src.w));
+    let eh = Math.round(ew / ar);
+    if (eh > qCfg.maxW) { eh = qCfg.maxW; ew = Math.round(eh * ar); }
+    renderFrame(ew, eh, true);
+    glCanvas.toBlob(function (blob) {
+      if (!blob) return;
+      if (lastUrl) URL.revokeObjectURL(lastUrl);
+      lastBlob = blob;
+      lastMime = qCfg.mime;
+      lastExt = qCfg.ext;
+      lastDims = ew + '×' + eh;
+      lastUrl = URL.createObjectURL(blob);
+      lastIsVideo = false;
+      $('lastShotImg').src = lastUrl;
+      $('lastShotImg').classList.remove('hidden');
+      $('lastShotIcon').classList.add('hidden');
+      if (openPreviewAfter) {
+        showPreview(lastUrl, false);
+      } else {
+        showToast('Captured ' + lastDims + ' (' + qCfg.label + ')');
+      }
+    }, qCfg.mime, qCfg.q);
+  }
+  function showPreview(url, isVid) {
+    const wrap = $('previewMediaWrap');
+    wrap.innerHTML = '';
+    if (isVid) {
+      const v = document.createElement('video'); v.src = url; v.controls = true; v.autoplay = true; v.playsInline = true; wrap.appendChild(v);
+      $('previewQualityRow').classList.add('hidden');
+      $('previewMeta').textContent = 'VIDEO CLIP';
+      $('btnSharePhotos').textContent = 'SHARE / SAVE VIDEO';
+    } else {
+      const i = document.createElement('img'); i.src = url; wrap.appendChild(i);
+      $('previewQualityRow').classList.remove('hidden');
+      const qCfg = EXPORT_QUALITIES[state.exportQuality] || EXPORT_QUALITIES.high;
+      $('previewMeta').textContent = lastDims + ' • ' + qCfg.label + (lastBlob ? ' • ' + formatBytes(lastBlob.size) : '');
+      $('btnSharePhotos').textContent = 'SAVE TO GALLERY';
+      $('btnDownloadMedia').download = 'camfusion-' + Date.now() + '.' + lastExt;
+    }
+    $('btnDownloadMedia').href = url;
+    $('previewModal').classList.remove('hidden');
+  }
+  document.querySelectorAll('#previewQualityRow .chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setExportQuality(b.dataset.qual);
+      exportCurrentPhoto(state.exportQuality, true);
+    });
+  });
+  $('btnSharePhotos').addEventListener('click', async function () {
+    if (!lastBlob && lastUrl) {
+      try { lastBlob = await (await fetch(lastUrl)).blob(); } catch (e) {}
+    }
+    if (!lastBlob) { showToast('Nothing to save'); return; }
+    const ext = lastIsVideo ? ($('btnDownloadMedia').download.endsWith('.mp4') ? 'mp4' : 'webm') : lastExt;
+    const mime = lastBlob.type || (lastIsVideo ? 'video/mp4' : lastMime);
+    const file = new File([lastBlob], 'camfusion-' + Date.now() + '.' + ext, { type: mime });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Camfusion Studio' });
+        showToast('Opened Share Sheet — tap Save Image');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    $('btnDownloadMedia').click();
+    showToast('Saved • On iOS, long-press photo → Save to Photos');
+  });
+  $('btnClosePreview').addEventListener('click', function () {
+    const v = $('previewMediaWrap').querySelector('video');
+    if (v) v.pause();
+    $('previewModal').classList.add('hidden');
+  });
+  $('lastShotBtn').addEventListener('click', function () { if (lastUrl) showPreview(lastUrl, lastIsVideo); else showToast('No capture yet'); });
+
+  $('btnShutter').addEventListener('click', function () {
+    playSfx('shutter');
+    const fl = $('shutterFlash');
+    if (fl) {
+      fl.classList.add('flash');
+      requestAnimationFrame(function () { setTimeout(function () { fl.classList.remove('flash'); }, 35); });
+    }
+    exportCurrentPhoto(state.exportQuality, false);
+  });
+
+  $('btnRecord').addEventListener('click', function () {
+    if (!state.isRecording) {
+      try {
+        const stream = glCanvas.captureStream(30);
+        state.recChunks = [];
+        const mimes = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+        const chosen = (window.MediaRecorder && MediaRecorder.isTypeSupported) ? mimes.find(function (m) { return MediaRecorder.isTypeSupported(m); }) : '';
+        state.mediaRecorder = chosen ? new MediaRecorder(stream, { mimeType: chosen, videoBitsPerSecond: 6000000 }) : new MediaRecorder(stream, { videoBitsPerSecond: 6000000 });
+        state.mediaRecorder.ondataavailable = function (e) { if (e.data.size > 0) state.recChunks.push(e.data); };
+        state.mediaRecorder.onstop = function () {
+          const outMime = (state.mediaRecorder && state.mediaRecorder.mimeType) || chosen || 'video/mp4';
+          const blob = new Blob(state.recChunks, { type: outMime });
+          if (lastUrl) URL.revokeObjectURL(lastUrl);
+          lastBlob = blob; lastMime = outMime; lastUrl = URL.createObjectURL(blob); lastIsVideo = true;
+          $('btnDownloadMedia').download = outMime.indexOf('mp4') !== -1 ? 'camfusion.mp4' : 'camfusion.webm';
+          showPreview(lastUrl, true);
+        };
+        state.mediaRecorder.start();
+        state.isRecording = true; state.recStart = Date.now();
+        $('btnRecord').classList.add('recording'); $('recBadge').classList.remove('hidden');
+        state.recTimer = setInterval(function () {
+          const s = Math.floor((Date.now() - state.recStart) / 1000);
+          $('recTime').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        }, 500);
+      } catch (e) { showToast('Video recording unsupported here'); }
+    } else {
+      state.isRecording = false;
+      clearInterval(state.recTimer);
+      $('btnRecord').classList.remove('recording'); $('recBadge').classList.add('hidden');
+      if (state.mediaRecorder) state.mediaRecorder.stop();
+    }
+  });
+
+  setAspectRatio(state.aspectKey);
+  setExportQuality(state.exportQuality);
+  resizeViewport();
+  selectStock(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

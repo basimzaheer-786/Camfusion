@@ -1,0 +1,35 @@
+{
+  "name": "Camfusion Studio",
+  "short_name": "Camfusion",
+  "description": "Zero-CDN analog cinema, film emulation, VHS/YIQ, CCD camcorder, CRT phosphor, and 16-bit pixel art camera & darkroom.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070709",
+  "theme_color": "#070709",
+  "categories": [
+    "photography",
+    "photo",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
