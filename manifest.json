@@ -1,7 +1,7 @@
 {
-  "name": "Camfusion Studio",
-  "short_name": "Camfusion",
-  "description": "Zero-CDN analog cinema, film emulation, VHS/YIQ, CCD camcorder, CRT phosphor, and 16-bit pixel art camera & darkroom.",
+  "name": "Camillusion",
+  "short_name": "Camillusion",
+  "description": "Analog cinema, 70s theatrical print, YIQ VHS, CCD camcorder, CRT phosphor, and 16-bit pixel art camera & darkroom.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

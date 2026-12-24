@@ -5,28 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <meta name="apple-mobile-web-app-title" content="Camfusion" />
+  <meta name="apple-mobile-web-app-title" content="Camillusion" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" content="#070709" />
+  <meta name="theme-color" content="#0c0b0a" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
-  <title>Camfusion Studio // Analog Cinema &amp; Darkroom</title>
+  <title>Camillusion // Analog Cinema &amp; Darkroom</title>
   <style>
     :root {
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
       --sal: env(safe-area-inset-left, 0px);
       --sar: env(safe-area-inset-right, 0px);
-      --bg: #070709;
-      --panel: rgba(14, 14, 18, 0.90);
-      --card: rgba(24, 24, 30, 0.88);
-      --border: rgba(255, 255, 255, 0.11);
-      --amber: #fbbf24;
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
+      --bg: #0c0b0a;
+      --panel: rgba(18, 17, 15, 0.94);
+      --card: rgba(27, 25, 22, 0.92);
+      --border: rgba(255, 246, 228, 0.085);
+      --border-hi: rgba(255, 246, 228, 0.16);
+      --amber: #f5b841;
+      --text: #f6f3ee;
+      --muted: #9a9389;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
     html, body {
@@ -44,7 +45,7 @@
     #topBar {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       padding: max(14px, calc(var(--sat) + 14px)) max(10px, var(--sar)) 8px max(60px, calc(var(--sal) + 52px));
-      background: #070709;
+      background: #0c0b0a;
       flex-shrink: 0; z-index: 30;
       -webkit-font-smoothing: antialiased;
     }
@@ -81,7 +82,7 @@
     /* Viewport */
     #stageWrap {
       position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
-      background: #0b0b0f; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+      background: #080706; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
     }
     #canvasFrame { position: relative; display: flex; align-items: center; justify-content: center; max-width: 100%; max-height: 100%; }
     #glCanvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; border-radius: 10px; }
@@ -334,12 +335,127 @@
       #btnShutter { width: 56px; height: 56px; }
       #btnShutterInner { width: 42px; height: 42px; }
     }
+
+    /* === CAMILLUSION EDITORIAL DARKROOM POLISH === */
+    #topBar {
+      border-bottom: 1px solid var(--border);
+      letter-spacing: .04em;
+    }
+    .seg {
+      background: rgba(255, 246, 228, 0.045);
+      border-color: var(--border);
+      padding: 2px;
+    }
+    .seg button { transition: background .16s ease, color .16s ease; }
+    .seg button.active { background: #f6f3ee; color: #0c0b0a; }
+
+    #stageWrap {
+      border-radius: 18px;
+      border-color: var(--border-hi);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.55), 0 14px 36px rgba(0,0,0,.55);
+    }
+    /* Subtle rangefinder L-bracket corner viewfinder ticks */
+    #stageWrap::before, #stageWrap::after {
+      content: ""; position: absolute; pointer-events: none; z-index: 11;
+      width: 16px; height: 16px; border-color: rgba(245, 184, 65, 0.34); border-style: solid;
+    }
+    #stageWrap::before { top: 10px; left: 10px; border-width: 1.5px 0 0 1.5px; border-top-left-radius: 3px; }
+    #stageWrap::after  { bottom: 10px; right: 10px; border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: 3px; }
+
+    #portraitDock {
+      border-radius: 18px;
+      padding: 10px 10px 9px;
+      background: linear-gradient(180deg, rgba(22, 20, 18, 0.96) 0%, rgba(14, 13, 12, 0.98) 100%);
+      border-color: var(--border-hi);
+      box-shadow: 0 -8px 28px rgba(0,0,0,.42);
+    }
+    /* Editorial underline tabs (removes nested pill soup) */
+    .tabs { gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 1px; }
+    .tab-btn {
+      border: 0 !important;
+      border-bottom: 2px solid transparent !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      padding: 5px 2px 6px !important;
+      font-size: 9.5px !important;
+      letter-spacing: .12em !important;
+      color: var(--muted) !important;
+      transition: color .15s ease, border-color .15s ease;
+    }
+    .tab-btn.active {
+      color: var(--amber) !important;
+      border-bottom-color: var(--amber) !important;
+    }
+
+    /* Film-box style stock cards with mood swatch bar */
+    .stock-btn {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      padding: 10px 11px 8px;
+      background: linear-gradient(180deg, rgba(34, 31, 27, 0.94) 0%, rgba(21, 19, 17, 0.96) 100%);
+      border: 1px solid var(--border);
+      transition: transform .12s ease, border-color .15s ease, background .15s ease;
+    }
+    .stock-btn::before {
+      content: "";
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--swatch, linear-gradient(90deg, #9a9389, #6b645c));
+      opacity: 0.72;
+      transition: opacity .15s ease, height .15s ease;
+    }
+    .stock-btn:active { transform: scale(0.97); }
+    .stock-btn.active {
+      border-color: rgba(245, 184, 65, 0.72);
+      background: linear-gradient(180deg, rgba(46, 38, 25, 0.96) 0%, rgba(24, 21, 16, 0.98) 100%);
+      box-shadow: 0 4px 14px rgba(245, 184, 65, 0.14);
+    }
+    .stock-btn.active::before { opacity: 1; height: 4px; }
+    .stock-name { font-size: 9.5px; letter-spacing: .07em; color: var(--text); }
+    .stock-sub { font-size: 8.5px; color: var(--muted); }
+
+    /* Engraved darkroom sliders & tactile shutter */
+    .ctrl-box {
+      background: rgba(255, 246, 228, 0.025);
+      border-color: var(--border);
+      border-radius: 12px;
+      padding: 7px 10px;
+    }
+    .ctrl-head { font-size: 8.5px; letter-spacing: .09em; color: #cfc8bc; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: rgba(255,246,228,.20); }
+    input[type="range"]::-webkit-slider-thumb {
+      width: 15px; height: 15px; background: #f6f3ee; border: 2px solid #0c0b0a;
+      margin-top: -6.5px; box-shadow: 0 0 0 1px rgba(245,184,65,.45), 0 2px 6px rgba(0,0,0,.55);
+    }
+    input[type="range"]::-moz-range-track { height: 2px; background: rgba(255,246,228,.20); }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px; height: 14px; background: #f6f3ee; border: 2px solid #0c0b0a;
+      box-shadow: 0 0 0 1px rgba(245,184,65,.45), 0 2px 6px rgba(0,0,0,.55);
+    }
+
+    #btnShutter {
+      width: 54px; height: 54px;
+      border: 2.5px solid rgba(246, 243, 238, 0.90);
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.16), rgba(0,0,0,.22));
+      box-shadow: 0 0 0 3px rgba(255,246,228,.06), 0 6px 18px rgba(0,0,0,.55);
+    }
+    #btnShutterInner {
+      width: 42px; height: 42px;
+      background: radial-gradient(circle at 35% 30%, #ffffff, #e8e2d8);
+    }
+    #activeLookBadge {
+      background: rgba(12, 11, 10, 0.78);
+      border-color: rgba(245, 184, 65, 0.25);
+      color: #f6f3ee;
+      letter-spacing: .09em;
+    }
+
     @media (display-mode: standalone) {
       #topBar {
         padding-top: max(14px, calc(var(--sat) + 12px));
         padding-left: max(12px, var(--sal));
         padding-right: max(12px, var(--sar));
-        background: #070709;
+        background: #0c0b0a;
       }
     }
   </style>
@@ -352,7 +468,7 @@
     <div class="brand">
       <span class="dot"></span>
       <div>
-        <div class="brand-title">CAMFUSION</div>
+        <div class="brand-title">CAMILLUSION</div>
         <div id="statusBadge" class="mono">STUDIO • READY</div>
       </div>
     </div>
@@ -477,6 +593,7 @@
             <button type="button" class="chip" id="btnDiopter">DIOPTER</button>
             <button type="button" class="chip" id="btnPrism">PRISM</button>
             <button type="button" class="chip" id="btnMultiPrism">MULTI-PRISM</button>
+            <button type="button" class="chip" id="btnEraGlass">ERA GLASS</button>
           </div>
           <div id="opticSubWrap" class="sub-wrap hidden">
             <div id="opticSubBar" class="subtool-bar no-sb"></div>
@@ -622,7 +739,7 @@
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
       <button id="btnSharePhotos" type="button" class="pill-btn active">SAVE TO GALLERY</button>
-      <a id="btnDownloadMedia" class="pill-btn" download="camfusion.jpg" style="text-decoration:none;">DOWNLOAD</a>
+      <a id="btnDownloadMedia" class="pill-btn" download="camillusion.jpg" style="text-decoration:none;">DOWNLOAD</a>
       <button id="btnClosePreview" type="button" class="pill-btn">CLOSE</button>
     </div>
   </div>
@@ -665,11 +782,13 @@
     { id: 29, name: '30 OCHRE CAFE 74',    sub: 'Tea-Stained Olive & Golden Mid',     hal: 52, drag: 0,  grain: 56, fade: 26, skin: 76 },
     { id: 30, name: '31 PERSIAN WAVE 77',  sub: 'Charcoal-Violet & Crimson Plum',     hal: 42, drag: 0,  grain: 48, fade: 14, skin: 55 },
     { id: 31, name: '32 TUNGSTEN NOIR 78', sub: 'Practical Lamp Olive & Umber',       hal: 62, drag: 0,  grain: 54, fade: 16, skin: 68 },
+    { id: 36, name: '37 PARIS 71',         sub: '70s European Eastmancolor Print',    hal: 36, drag: 0,  grain: 24, fade: 4,  skin: 92 },
     { id: 32, name: '33 XEROX STIPPLE',    sub: '1-Bit Photocopy Stipple B&W',        hal: 24, drag: 0,  grain: 62, fade: 6,  skin: 65 },
     { id: 33, name: '34 NOKIA 3310 LCD',   sub: 'Olive Bayer Matrix 1-Bit Grid',      hal: 10, drag: 0,  grain: 46, fade: 10, skin: 60 },
     { id: 34, name: '35 COBALT RISO',      sub: 'Tri-Tone Black, Cobalt & Cream',     hal: 28, drag: 0,  grain: 64, fade: 8,  skin: 65 },
     { id: 35, name: '36 PROJECTOR 8MM',    sub: 'Dark-Room Wall Beam & Warm Bulb',    hal: 62, drag: 0,  grain: 54, fade: 34, skin: 80 }
   ];
+  function getStock(id) { return STOCKS.find(function (x) { return x.id === id; }) || STOCKS[0]; }
 
   const ASPECTS = {
     '3:4': 3 / 4, '4:3': 4 / 3, '3:2': 3 / 2, '2:3': 2 / 3,
@@ -738,6 +857,10 @@
     prismMode: 0,
     prismInt: 0.70,
     multiPrism: false,
+    eraGlass: false,
+    eraInt: 0.62,
+    eraVeil: 0.45,
+    eraDr: 0.50,
     multiFacets: 5,
     multiAngle: 0.25,
     multiSpread: 0.55,
@@ -956,6 +1079,10 @@
   uniform int uPrismMode;
   uniform float uPrismInt;
   uniform bool uMultiPrism;
+  uniform bool uEraGlass;
+  uniform float uEraInt;
+  uniform float uEraVeil;
+  uniform float uEraDr;
   uniform int uMultiFacets;
   uniform float uMultiAngle;
   uniform float uMultiSpread;
@@ -1082,9 +1209,9 @@
       if (r > 0.0001) {
         float rNew = r;
         if (uFisheyeMode == 0) {
-          // Smooth equidistant barrel projection (no center kink)
+          // Smooth barrel projection normalized so edge r=1.0 never overshoots into edge-stretched lines
           float k = 0.35 + uFisheyeInt * 1.45;
-          rNew = r * (1.0 + k * r * r) / (1.0 + k * 0.52);
+          rNew = r * (1.0 + k * r * r) / (1.0 + k);
         } else {
           // Smooth atan pincushion/concave bowl (zero singularity at r = 0)
           float k = 0.55 + uFisheyeInt * 2.15;
@@ -1094,8 +1221,11 @@
         warped = fcNew / vec2(dstAsp, 1.0) + 0.5;
       }
     } else if (uWideOptic) {
+      // Normalize by max corner warp factor so even at 100% WARP no pixel ever exits [0,1]
       vec2 fc = warped - 0.5;
-      warped = fc * (1.0 + dot(fc, fc) * (0.36 * uWideInt)) + 0.5;
+      float kW = 0.44 * uWideInt;
+      float normW = 1.0 + 0.50 * kW;
+      warped = (fc * (1.0 + dot(fc, fc) * kW)) / normW + 0.5;
     }
     float srcAsp = uSrcRes.x / max(uSrcRes.y, 1.0);
     vec2 scale = vec2(1.0);
@@ -1104,8 +1234,8 @@
     vec2 shift = vec2(0.0);
     if (uFrameStyle == 5) {
       float f = float(stripIdx);
-      z *= (1.0 + f * 0.075);
-      shift = vec2((f - 1.0) * 0.025, (1.0 - f) * 0.035);
+      z *= (1.08 + f * 0.075);
+      shift = vec2((f - 1.0) * 0.022, (1.0 - f) * 0.026);
     }
     vec2 zoomed = ((warped - 0.5) * scale) / z + 0.5 + uPan + shift;
     if (uMirrorFront) zoomed.x = 1.0 - zoomed.x;
@@ -1537,9 +1667,37 @@
         graded *= clamp(1.10 - distSq * 0.68, 0.72, 1.10);
         graded += bloom * vec3(1.42, 1.04, 0.48) * (0.28 + uHalation * 0.78);
         if (hash12(floor(winUv * 88.0) + uSeed) > 0.9974) graded = mix(graded, vec3(0.07, 0.05, 0.04), 0.48);
+      } else if (uStock == 36) {
+        // 37 PARIS 71: Late-60s / early-70s European Eastmancolor 35mm theatrical print
+        vec2 pxE = 1.25 / max(uRes, vec2(1.0));
+        vec3 sAvg = (
+          applyExposureEV(texture(uSourceTex, clamp(uv + vec2(pxE.x, 0.0), 0.001, 0.999)).rgb, uEvBias + stripEv) +
+          applyExposureEV(texture(uSourceTex, clamp(uv - vec2(pxE.x, 0.0), 0.001, 0.999)).rgb, uEvBias + stripEv) +
+          applyExposureEV(texture(uSourceTex, clamp(uv + vec2(0.0, pxE.y), 0.001, 0.999)).rgb, uEvBias + stripEv) +
+          applyExposureEV(texture(uSourceTex, clamp(uv - vec2(0.0, pxE.y), 0.001, 0.999)).rgb, uEvBias + stripEv)
+        ) * 0.25;
+        // Gentle spherical prime de-sharpening (relaxes harsh smartphone HDR edges)
+        vec3 softC = mix(graded, sAvg, 0.24);
+        // Deep, velvety print blacks + early creamy highlight rolloff
+        vec3 c = filmCurve(softC, 0.008, 0.44, 0.54);
+        // Hue-targeted foliage shift: digital greens -> muted olive-moss / yellow-sage
+        float gDom = clamp((c.g - max(c.r, c.b)) * 3.8, 0.0, 1.0);
+        float cL = dot(c, vec3(0.299, 0.587, 0.114));
+        vec3 oliveG = mix(vec3(cL), c * vec3(1.06, 0.94, 0.80), 0.68);
+        c = mix(c, oliveG, gDom * 0.82);
+        // Restrain neon reds toward dusty brick / terracotta
+        float rDom = clamp((c.r - max(c.g, c.b)) * 3.0, 0.0, 1.0);
+        c = mix(c, mix(vec3(cL), c * vec3(0.95, 1.02, 0.96), 0.82), rDom * 0.45);
+        // Cool slate-blue/teal shadows, warm ochre midtones/skin, soft lavender-ivory overcast highlights
+        vec3 split = gradeSplit(c, vec3(0.012, 0.020, 0.036), vec3(1.03, 0.99, 0.92), vec3(0.98, 0.96, 1.03), 0.90, 0.30, 0.66);
+        // Gentle early shoulder compression so skies stay creamy, never harsh clipped white
+        float hiRoll = smoothstep(0.66, 1.02, dot(split, vec3(0.299, 0.587, 0.114)));
+        split = mix(split, split * vec3(0.92, 0.90, 0.96) + vec3(0.04, 0.035, 0.055), hiRoll * 0.45);
+        // Subtle practical tungsten peach-amber bloom (softer than CineStill red halation)
+        graded = split + bloom * vec3(1.22, 0.88, 0.72) * (0.14 + uHalation * 0.42);
       }
 
-      if (skinMask > 0.01 && uStock != 3 && uStock != 6 && uStock != 10 && uStock != 12 && (32 > uStock || uStock == 35)) {
+      if (skinMask > 0.01 && uStock != 3 && uStock != 6 && uStock != 10 && uStock != 12 && (32 > uStock || uStock >= 35)) {
         float bL = dot(baseCol, vec3(0.299, 0.587, 0.114));
         float gL = dot(graded, vec3(0.299, 0.587, 0.114));
         vec3 pSkin = baseCol * clamp((gL + 0.04) / (bL + 0.04), 0.74, 1.30);
@@ -1549,12 +1707,12 @@
 
       graded = mix(baseCol, graded, uStockMix);
 
-      if (uStock != 5 && uStock != 20 && (32 > uStock || uStock == 35)) {
+      if (uStock != 5 && uStock != 20 && (32 > uStock || uStock >= 35)) {
         float lift = uFade * 0.048;
         graded = graded * (1.0 - lift * 0.6) + vec3(lift, lift * 0.96, lift * 0.94);
       }
 
-      if (uGrain > 0.01 && (32 > uStock || uStock == 35)) {
+      if (uGrain > 0.01 && (32 > uStock || uStock >= 35)) {
         vec2 gc = vUv * uRes + fract(uTime * 13.37 + uSeed) * 256.0;
         float gLum = dot(graded, vec3(0.299, 0.587, 0.114));
         // Real silver-halide grain peaks in lower-midtones and tightens in dense highlights
@@ -1745,11 +1903,12 @@
         float roundDist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
         float cornerR = 0.045 + 0.03 * uCrtCurve;
         float tubeMask = 1.0 - smoothstep(cornerR - 0.012, cornerR + 0.004, roundDist);
+        float inCrt = step(0.0, crtUv.x) * step(crtUv.x, 1.0) * step(0.0, crtUv.y) * step(crtUv.y, 1.0);
         float edgeShade = 1.0 - smoothstep(cornerR - 0.08, cornerR, roundDist) * 0.38;
-        graded *= edgeShade * tubeMask;
+        graded *= edgeShade * tubeMask * inCrt;
       }
 
-      if (32 > uStock || uStock == 35) {
+      if (32 > uStock || uStock >= 35) {
         graded *= clamp(1.0 - distSq * (uWideOptic ? (0.18 + 0.55 * uWideVig) : (0.24 + uFade * 0.14)), 0.45, 1.05);
       }
       if (uFisheye && uFisheyeVig > 0.01) {
@@ -1768,6 +1927,79 @@
         graded *= mix(1.0, 0.92, rimBand * 0.5);
         graded.b += rimBand * 0.018 * (1.0 - uFisheyeSoft * 0.6);
         graded *= optFall * circMask;
+      }
+      if (uFisheye) {
+        // Hard-safe edge guard: any warped UV that escapes [0,1] fades cleanly to optical black (zero barcode streaks)
+        float fAspG = uRes.x / max(uRes.y, 1.0);
+        float maxRG = 0.5 * min(fAspG, 1.0);
+        float rG = length((winUv - 0.5) * vec2(fAspG, 1.0)) / max(maxRG, 0.001);
+        float rNewG = (uFisheyeMode == 0)
+          ? (rG * (1.0 + (0.35 + uFisheyeInt * 1.45) * rG * rG) / (1.0 + (0.35 + uFisheyeInt * 1.45)))
+          : (atan(rG * (0.55 + uFisheyeInt * 2.15)) / max(atan(0.55 + uFisheyeInt * 2.15), 0.001));
+        vec2 wTest = ((winUv - 0.5) * (rNewG / max(rG, 0.0001))) + 0.5;
+        float eSafe = smoothstep(0.0, 0.015, min(min(wTest.x, 1.0 - wTest.x), min(wTest.y, 1.0 - wTest.y)));
+        graded *= eSafe;
+      }
+
+      if (uEraGlass && !(uStock >= 32 && uStock <= 34)) {
+        bool isVhsEra = (uStock == 19 || uStock == 22 || uStock == 24 || uStock == 25 || uStock == 27);
+        bool isCcdEra = (uStock == 23 || uStock == 26);
+        vec2 ePx = 1.0 / max(uRes, vec2(1.0));
+        float eRad = dot(winUv - 0.5, winUv - 0.5);
+
+        // 1) SOFT slider (uEraInt): independent MTF softening + corner astigmatism + lateral CA
+        if (uEraInt > 0.005) {
+          float maxR = isVhsEra ? 7.5 : (isCcdEra ? 5.2 : 3.8);
+          float cSoft = 1.0 + smoothstep(0.04, 0.42, eRad) * 1.4;
+          vec2 mOff = vec2(ePx.x * maxR * uEraInt * cSoft, ePx.y * (isVhsEra ? maxR * 0.45 : maxR * 0.85) * uEraInt * cSoft);
+          vec3 sL = texture(uSourceTex, clamp(uv - vec2(mOff.x, 0.0), 0.001, 0.999)).rgb;
+          vec3 sR = texture(uSourceTex, clamp(uv + vec2(mOff.x, 0.0), 0.001, 0.999)).rgb;
+          vec3 sU = texture(uSourceTex, clamp(uv + vec2(0.0, mOff.y), 0.001, 0.999)).rgb;
+          vec3 sD = texture(uSourceTex, clamp(uv - vec2(0.0, mOff.y), 0.001, 0.999)).rgb;
+          vec3 sD1 = texture(uSourceTex, clamp(uv + mOff * 0.7, 0.001, 0.999)).rgb;
+          vec3 sD2 = texture(uSourceTex, clamp(uv - mOff * 0.7, 0.001, 0.999)).rgb;
+          vec3 softRaw = (sL + sR + sU + sD + sD1 + sD2) / 6.0;
+          // Preserve color grade while melting sharp edges organically
+          float rawL = dot(texture(uSourceTex, uv).rgb, vec3(0.299, 0.587, 0.114));
+          float softL = dot(softRaw, vec3(0.299, 0.587, 0.114));
+          vec3 lumaSoft = graded * clamp((softL + 0.06) / (rawL + 0.06), 0.55, 1.65);
+          graded = mix(graded, lumaSoft, clamp(uEraInt * 0.92, 0.0, 0.92));
+
+          // Lateral corner red/cyan chromatic aberration (scales smoothly with SOFT)
+          float caAmt = eRad * 0.014 * uEraInt;
+          if (caAmt > 0.0002) {
+            vec2 caDir = normalize(winUv - 0.5 + vec2(1e-5)) * caAmt;
+            float rCa = texture(uSourceTex, clamp(uv + caDir, 0.001, 0.999)).r;
+            float bCa = texture(uSourceTex, clamp(uv - caDir, 0.001, 0.999)).b;
+            float gRef = texture(uSourceTex, uv).g;
+            graded.r = clamp(graded.r + (rCa - gRef) * 0.35 * uEraInt, 0.0, 1.0);
+            graded.b = clamp(graded.b + (bCa - gRef) * 0.35 * uEraInt, 0.0, 1.0);
+          }
+        }
+
+        // 2) DR slider (uEraDr): independent HDR-to-film dynamic range compression
+        if (uEraDr > 0.005) {
+          float el = dot(graded, vec3(0.299, 0.587, 0.114));
+          // Deepen lifted smartphone HDR shadows into rich film blacks
+          float toe = 1.0 - (1.0 - smoothstep(0.0, 0.44, el)) * (0.58 * uEraDr);
+          graded *= toe;
+          // Roll bright skies into soft warm-cream paper shoulder
+          float sh = smoothstep(0.58, 1.0, el);
+          graded = mix(graded, graded * vec3(1.04, 1.00, 0.92) + vec3(0.07 * uEraDr), sh * 0.55 * uEraDr);
+          // Slight midtone filmic S-curve punch
+          graded = clamp((graded - 0.48) * (1.0 + 0.32 * uEraDr) + 0.48, 0.0, 1.0);
+        }
+
+        // 3) VEIL slider (uEraVeil): independent single-coated vintage lens veiling haze
+        if (uEraVeil > 0.005) {
+          vec3 hb = computeHalation(uv, 10.0 + uEraVeil * 18.0);
+          float hLum = dot(hb, vec3(0.299, 0.587, 0.114));
+          vec3 vCol = mix(vec3(0.95, 0.91, 0.84), hb + vec3(0.18, 0.16, 0.14), 0.5);
+          // Lift blacks with gentle milky contrast veil & spill warm light haze from highlights
+          float veilStrength = (0.14 + 0.38 * smoothstep(0.12, 0.72, hLum)) * uEraVeil;
+          graded = mix(graded, vCol * 0.88 + graded * 0.30, clamp(veilStrength, 0.0, 0.62));
+          graded = 1.0 - (1.0 - graded) * (1.0 - clamp(hb * vec3(1.12, 1.02, 0.88) * uEraVeil * 0.48, 0.0, 0.55));
+        }
       }
 
       if (uWipeCompare) {
@@ -1882,7 +2114,7 @@
       }
       frameCtx.fillStyle = '#fbbf24';
       frameCtx.font = '700 ' + Math.max(10, Math.round(bar * 0.30)) + 'px monospace';
-      frameCtx.fillText(STOCKS[state.stock].name + ' • 35MM', 14, h - Math.round(bar * 0.22));
+      frameCtx.fillText(getStock(state.stock).name + ' • 35MM', 14, h - Math.round(bar * 0.22));
     } else if (state.frameStyle === 2) { // Polaroid 600
       const side = Math.round(w * 0.06), top = Math.round(h * 0.06), bot = Math.round(h * 0.18);
       frameCtx.fillStyle = '#f3efe6';
@@ -2138,6 +2370,10 @@
     gl.uniform1i(uMain('uPrismMode'), state.prismMode);
     gl.uniform1f(uMain('uPrismInt'), state.prismInt);
     gl.uniform1i(uMain('uMultiPrism'), state.multiPrism ? 1 : 0);
+    gl.uniform1i(uMain('uEraGlass'), state.eraGlass ? 1 : 0);
+    gl.uniform1f(uMain('uEraInt'), state.eraInt);
+    gl.uniform1f(uMain('uEraVeil'), state.eraVeil);
+    gl.uniform1f(uMain('uEraDr'), state.eraDr);
     gl.uniform1i(uMain('uMultiFacets'), state.multiFacets);
     gl.uniform1f(uMain('uMultiAngle'), state.multiAngle);
     gl.uniform1f(uMain('uMultiSpread'), state.multiSpread);
@@ -2353,7 +2589,7 @@
     });
   }
   function selectStock(id) {
-    const s = STOCKS[id] || STOCKS[0];
+    const s = getStock(id);
     const prevStock = state.stock;
     state.stock = s.id;
     if (s.id === 5) {
@@ -2377,11 +2613,34 @@
     if ($('activeLookBadge')) $('activeLookBadge').textContent = s.name;
     showToast(s.name);
   }
+  const STOCK_SWATCHES = {
+    0: 'linear-gradient(90deg,#e8c59e,#b88c68)', 1: 'linear-gradient(90deg,#d93829,#1e3a5f)',
+    2: 'linear-gradient(90deg,#3d7a99,#e83b2c)', 3: 'linear-gradient(90deg,#f0f0f0,#2c2c2c)',
+    4: 'linear-gradient(90deg,#4ea86d,#c4a35a)', 5: 'linear-gradient(90deg,#f5ead6,#7ca39c)',
+    6: 'linear-gradient(90deg,#e5e5e5,#141414)', 7: 'linear-gradient(90deg,#2563eb,#d9a441)',
+    8: 'linear-gradient(90deg,#d9534f,#5fa365)', 9: 'linear-gradient(90deg,#ef4444,#22d3ee)',
+    10:'linear-gradient(90deg,#1d4ed8,#dbeafe)', 11:'linear-gradient(90deg,#f4f1ea,#1e1d1a)',
+    12:'linear-gradient(90deg,#d6d3d1,#1c1917)', 13:'linear-gradient(90deg,#dc2626,#f59e0b)',
+    14:'linear-gradient(90deg,#10b981,#f59e0b)', 15:'linear-gradient(90deg,#14b8a6,#ef4444)',
+    16:'linear-gradient(90deg,#0ea5e9,#f97316)', 17:'linear-gradient(90deg,#f59e0b,#1e40af)',
+    18:'linear-gradient(90deg,#b45309,#65a30d)', 19:'linear-gradient(90deg,#7c3aed,#f59e0b)',
+    20:'linear-gradient(90deg,#e11d48,#ca8a04)', 21:'linear-gradient(90deg,#d97706,#7f1d1d)',
+    22:'linear-gradient(90deg,#f97316,#7c3aed)', 23:'linear-gradient(90deg,#3b82f6,#94a3b8)',
+    24:'linear-gradient(90deg,#a855f7,#ec4899)', 25:'linear-gradient(90deg,#dc2626,#450a0a)',
+    26:'linear-gradient(90deg,#0284c7,#334155)', 27:'linear-gradient(90deg,#fde047,#3b82f6)',
+    28:'linear-gradient(90deg,#0f766e,#991b1b)', 29:'linear-gradient(90deg,#b45309,#4d7c0f)',
+    30:'linear-gradient(90deg,#6d28d9,#9f1239)', 31:'linear-gradient(90deg,#ca8a04,#3f3f46)',
+    32:'linear-gradient(90deg,#18181b,#f4f4f5)', 33:'linear-gradient(90deg,#84cc16,#1a2e05)',
+    34:'linear-gradient(90deg,#1d4ed8,#fef3c7)', 35:'linear-gradient(90deg,#f59e0b,#451a03)',
+    36:'linear-gradient(90deg,#526775,#8f9473)'
+  };
   STOCKS.forEach(function (s) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'stock-btn' + (s.id === 0 ? ' active' : '');
     b.dataset.stock = String(s.id);
+    const sw = STOCK_SWATCHES[s.id] || 'linear-gradient(90deg,#d6b98c,#7c6a52)';
+    b.style.setProperty('--swatch', sw);
     b.innerHTML = '<div class="stock-name mono">' + s.name + '</div><div class="stock-sub">' + s.sub + '</div>';
     b.addEventListener('click', function () { playSfx('click'); selectStock(s.id); });
     stockStrip.appendChild(b);
@@ -2450,8 +2709,10 @@
     state.stockMix = 1.0; $('slMix').value = 100; $('valMix').textContent = '100%';
     state.desiSkin = true; $('btnDesiSkin').classList.add('active'); $('btnDesiSkin').textContent = 'DESI SKIN: ON';
     state.labChem = 0; $('btnLabChem').textContent = LAB_CHEM[0]; $('btnLabChem').classList.remove('active');
-    ['focusPeaking','wideOptic','fisheye','proMist','anamorphic','petzval','diopter','prism','multiPrism','nightshot','lightLeak','tapeVfx','crtOn','stepPrint','pixelArt','wipeCompare','bypassRaw'].forEach(function (k) { state[k] = false; });
-    ['btnFocusPeaking','btnWideOptic','btnFisheye','btnProMist','btnAnamorphic','btnPetzval','btnDiopter','btnPrism','btnMultiPrism','btnNightshot','btnLightLeak','btnTapeVfx','btnCrtOn','btnStepPrint','btnPixelArt','btnWipeCompare','btnBypassRaw'].forEach(function (id) { $(id).classList.remove('active'); });
+    ['focusPeaking','wideOptic','fisheye','proMist','anamorphic','petzval','diopter','prism','multiPrism','eraGlass','nightshot','lightLeak','tapeVfx','crtOn','stepPrint','pixelArt','wipeCompare','bypassRaw'].forEach(function (k) { state[k] = false; });
+    ['btnFocusPeaking','btnWideOptic','btnFisheye','btnProMist','btnAnamorphic','btnPetzval','btnDiopter','btnPrism','btnMultiPrism','btnEraGlass','btnNightshot','btnLightLeak','btnTapeVfx','btnCrtOn','btnStepPrint','btnPixelArt','btnWipeCompare','btnBypassRaw'].forEach(function (id) { $(id).classList.remove('active'); });
+    state.eraInt = 0.62; state.eraDr = 0.50; state.eraVeil = 0.45;
+    state.crtMask = 0; state.crtTriad = true; $('btnCrtTriad').textContent = 'APERTURE'; $('btnCrtTriad').classList.add('active');
     state.activeOpticSub = null; renderOpticSubBar(); $('crtSubBar').classList.add('hidden'); $('pixelSubBar').classList.add('hidden');
     setAspectRatio((window.innerHeight > window.innerWidth) ? '3:4' : '4:3');
     state.wipeCompare = false; state.bypassRaw = false; state.doubleExp = false; state.dateOsd = false;
@@ -2510,7 +2771,7 @@
 
   // Custom Looks (4 slots)
   let savedLooks = [null, null, null, null];
-  try { savedLooks = JSON.parse(localStorage.getItem('camfusion_looks_v1') || '[null,null,null,null]'); } catch (e) {}
+  try { savedLooks = JSON.parse(localStorage.getItem('camillusion_looks_v1') || '[null,null,null,null]'); } catch (e) {}
   function refreshLooks() {
     document.querySelectorAll('.look-slot').forEach(function (b) {
       const idx = Number(b.dataset.slot);
@@ -2521,8 +2782,8 @@
   $('btnSaveLook').addEventListener('click', function () {
     let idx = savedLooks.findIndex(function (x) { return !x; });
     if (idx === -1) idx = 0;
-    savedLooks[idx] = { stock: state.stock, name: STOCKS[state.stock].name, hal: state.halation, drag: state.drag, grain: state.grain, fade: state.fade, skin: state.skinGuard };
-    try { localStorage.setItem('camfusion_looks_v1', JSON.stringify(savedLooks)); } catch (e) {}
+    savedLooks[idx] = { stock: state.stock, name: getStock(state.stock).name, hal: state.halation, drag: state.drag, grain: state.grain, fade: state.fade, skin: state.skinGuard, eraGlass: state.eraGlass, eraInt: state.eraInt, eraDr: state.eraDr, eraVeil: state.eraVeil, crtOn: state.crtOn, crtMask: state.crtMask, pixelArt: state.pixelArt, pixMode: state.pixMode, fisheye: state.fisheye, wideOptic: state.wideOptic, multiPrism: state.multiPrism, frameStyle: state.frameStyle, aspectKey: state.aspectKey };
+    try { localStorage.setItem('camillusion_looks_v1', JSON.stringify(savedLooks)); } catch (e) {}
     refreshLooks(); showToast('Saved to L' + (idx + 1));
   });
   document.querySelectorAll('.look-slot').forEach(function (b) {
@@ -2531,6 +2792,19 @@
       if (!l) return showToast('Empty look slot');
       selectStock(l.stock);
       state.halation = l.hal; state.drag = l.drag; state.grain = l.grain; state.fade = l.fade; state.skinGuard = l.skin;
+      if (typeof l.eraGlass === 'boolean') { state.eraGlass = l.eraGlass; $('btnEraGlass').classList.toggle('active', l.eraGlass); }
+      if (typeof l.eraInt === 'number') state.eraInt = l.eraInt;
+      if (typeof l.eraDr === 'number') state.eraDr = l.eraDr;
+      if (typeof l.eraVeil === 'number') state.eraVeil = l.eraVeil;
+      if (typeof l.crtOn === 'boolean') { state.crtOn = l.crtOn; $('btnCrtOn').classList.toggle('active', l.crtOn); $('crtSubBar').classList.toggle('hidden', !l.crtOn); }
+      if (typeof l.crtMask === 'number') { state.crtMask = l.crtMask; state.crtTriad = l.crtMask < 3; $('btnCrtTriad').textContent = CRT_MASKS[l.crtMask] || 'APERTURE'; $('btnCrtTriad').classList.toggle('active', l.crtMask < 3); }
+      if (typeof l.pixelArt === 'boolean') { state.pixelArt = l.pixelArt; $('btnPixelArt').classList.toggle('active', l.pixelArt); $('pixelSubBar').classList.toggle('hidden', !l.pixelArt); }
+      if (typeof l.pixMode === 'number') { state.pixMode = l.pixMode; $('btnPixMode').textContent = PIX_MODES[l.pixMode] || 'STUDIO 16'; }
+      if (typeof l.fisheye === 'boolean') { state.fisheye = l.fisheye; $('btnFisheye').classList.toggle('active', l.fisheye); }
+      if (typeof l.wideOptic === 'boolean') { state.wideOptic = l.wideOptic; $('btnWideOptic').classList.toggle('active', l.wideOptic); }
+      if (typeof l.multiPrism === 'boolean') { state.multiPrism = l.multiPrism; $('btnMultiPrism').classList.toggle('active', l.multiPrism); }
+      if (typeof l.frameStyle === 'number') { state.frameStyle = l.frameStyle; frameSig = ''; document.querySelectorAll('#frameStrip .chip').forEach(function (x) { x.classList.toggle('active', x.dataset.frame === String(l.frameStyle)); }); }
+      if (l.aspectKey) setAspectRatio(l.aspectKey);
       const setSl = function (id, valId, v) { const pct = Math.round(v * 100); $(id).value = pct; $(valId).textContent = pct + '%'; };
       setSl('slHalation', 'valHalation', l.hal);
       setSl('slDrag', 'valDrag', l.drag);
@@ -2640,6 +2914,15 @@
           { k: 'prismInt', lbl: 'SPLIT', min: 15, max: 100, unit: '%', get: function () { return Math.round(state.prismInt * 100); }, set: function (v) { state.prismInt = v / 100; } }
         ]
       },
+      eraGlass: {
+        title: 'ERA GLASS',
+        toggles: [],
+        params: [
+          { k: 'eraInt',  lbl: 'SOFT', unit: '%', min: 0, max: 100, get: function () { return Math.round(state.eraInt * 100); },  set: function (v) { state.eraInt = v / 100; } },
+          { k: 'eraDr',   lbl: 'DR',   unit: '%', min: 0, max: 100, get: function () { return Math.round(state.eraDr * 100); },   set: function (v) { state.eraDr = v / 100; } },
+          { k: 'eraVeil', lbl: 'VEIL', unit: '%', min: 0, max: 100, get: function () { return Math.round(state.eraVeil * 100); }, set: function (v) { state.eraVeil = v / 100; } }
+        ]
+      },
       multiPrism: {
         tag: 'MULTI',
         toggles: [
@@ -2711,6 +2994,7 @@
   bindOpticToggle('btnDiopter', 'diopter');
   bindOpticToggle('btnPrism', 'prism');
   bindOpticToggle('btnMultiPrism', 'multiPrism');
+  bindOpticToggle('btnEraGlass', 'eraGlass');
   bindToggle('btnNightshot', 'nightshot');
   bindToggle('btnLightLeak', 'lightLeak');
   bindToggle('btnTapeVfx', 'tapeVfx');
@@ -2968,7 +3252,7 @@
       const qCfg = EXPORT_QUALITIES[state.exportQuality] || EXPORT_QUALITIES.high;
       $('previewMeta').textContent = lastDims + ' • ' + qCfg.label + (lastBlob ? ' • ' + formatBytes(lastBlob.size) : '');
       $('btnSharePhotos').textContent = 'SAVE TO GALLERY';
-      $('btnDownloadMedia').download = 'camfusion-' + Date.now() + '.' + lastExt;
+      $('btnDownloadMedia').download = 'camillusion-' + Date.now() + '.' + lastExt;
     }
     $('btnDownloadMedia').href = url;
     $('previewModal').classList.remove('hidden');
@@ -2986,10 +3270,10 @@
     if (!lastBlob) { showToast('Nothing to save'); return; }
     const ext = lastIsVideo ? ($('btnDownloadMedia').download.endsWith('.mp4') ? 'mp4' : 'webm') : lastExt;
     const mime = lastBlob.type || (lastIsVideo ? 'video/mp4' : lastMime);
-    const file = new File([lastBlob], 'camfusion-' + Date.now() + '.' + ext, { type: mime });
+    const file = new File([lastBlob], 'camillusion-' + Date.now() + '.' + ext, { type: mime });
     if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: 'Camfusion Studio' });
+        await navigator.share({ files: [file], title: 'Camillusion' });
         showToast('Opened Share Sheet — tap Save Image');
         return;
       } catch (e) {
@@ -3030,7 +3314,7 @@
           const blob = new Blob(state.recChunks, { type: outMime });
           if (lastUrl) URL.revokeObjectURL(lastUrl);
           lastBlob = blob; lastMime = outMime; lastUrl = URL.createObjectURL(blob); lastIsVideo = true;
-          $('btnDownloadMedia').download = outMime.indexOf('mp4') !== -1 ? 'camfusion.mp4' : 'camfusion.webm';
+          $('btnDownloadMedia').download = outMime.indexOf('mp4') !== -1 ? 'camillusion.mp4' : 'camillusion.webm';
           showPreview(lastUrl, true);
         };
         state.mediaRecorder.start();

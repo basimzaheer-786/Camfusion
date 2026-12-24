@@ -1,4 +1,4 @@
-const CACHE_NAME = 'camfusion-studio-v1-20261222c';
+const CACHE_NAME = 'camillusion-v1-20261224-ui';
 const PRECACHE_URLS = [
   './',
   './index.html',
